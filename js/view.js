@@ -19,7 +19,7 @@ class View extends React.Component {
     const get = async u => { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(u + ' ' + r.status); return r; };   // правки с сайта видны сразу, а не через десять минут
     try {
       const page = document.getElementById('screen'), [html] = await Promise.all([page ? page.innerHTML : get('screen.html').then(r => r.text()), DATA.load(u => get(u).then(r => r.json()))]); if (ready) await ready();
-      const t = document.createElement('template'); t.innerHTML = html.replace(/\son(?=[A-Z]\w*=")/g, ' on-');   // иначе защита страницы примет обработчики за чужой код Screen.screen = View.compile(t.content); ReactDOM.createRoot(root).render(React.createElement(Screen));
+      const t = document.createElement('template'); t.innerHTML = html; Screen.screen = View.compile(t.content); ReactDOM.createRoot(root).render(React.createElement(Screen));
     } catch (e) { console.error(e); root.textContent = 'Игра не загрузилась. Проверьте соединение и обновите страницу.'; }
   }
 
@@ -43,7 +43,7 @@ class View extends React.Component {
   }
 
   // имена атрибутов HTML в том виде, в каком их ждёт React
-  static prop(name) { if (name.startsWith('on-')) name = 'on' + name.slice(3); return View.names[name] || (/^(aria|data)-/.test(name) ? name : name.replace(/-(\w)/g, (_, c) => c.toUpperCase())); }
+  static prop(name) { return View.names[name] || (/^(aria|data)-/.test(name) ? name : name.replace(/-(\w)/g, (_, c) => c.toUpperCase())); }
 
   static value(text) {
     const whole = /^\s*\{\{\s*([\w.]+)\s*\}\}\s*$/.exec(text);
