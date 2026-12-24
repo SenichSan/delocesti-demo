@@ -2,148 +2,37 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Delocesti</title>
-<meta name="description" content="Пошаговая военная кампания с ведущим. Прототип экрана игрока.">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/tokens.css">
-<link rel="stylesheet" href="css/components.css">
-<link rel="stylesheet" href="css/player.css">
+<meta name="description" content="Пошаговая военная кампания с ведущим: город Ульрихель, планета и редактор.">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="css/fonts.css">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto;background:#070d11;color:#e6f1f0;font:500 18px/1.35 "Fira Sans Condensed","Arial Narrow",sans-serif}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px clamp(18px,3vw,40px)}
+h1{margin:0;font-size:22px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+main{display:grid;grid-template-columns:1fr 1fr;gap:3px;min-height:0}
+.go{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:260px;padding:clamp(20px,3vw,44px);overflow:hidden;color:inherit;text-decoration:none;isolation:isolate}
+.go img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;filter:brightness(.78);transition:filter .3s,transform .8s cubic-bezier(.2,.7,.2,1)}
+.go::after{content:"";position:absolute;inset:auto 0 0;height:55%;z-index:-1;background:linear-gradient(transparent,rgba(4,8,12,.88))}
+.go:hover img,.go:focus-visible img{filter:brightness(1.05);transform:scale(1.02)}
+.go b{font-size:clamp(34px,4.6vw,68px);line-height:1;font-weight:600;letter-spacing:.02em}
+.go span{margin-top:10px;max-width:44ch;color:#c3d1d3}
+footer a{color:#8fdcf0;text-underline-offset:5px;text-decoration-thickness:1px}footer a:hover{color:#fff}
+footer span{color:#8ea5a6}
+:focus-visible{outline:2px solid #5fe0fb;outline-offset:-4px}footer a:focus-visible{outline-offset:4px}
+@media(max-width:760px){main{grid-template-columns:1fr}.go{min-height:36vh}footer{flex-direction:column;align-items:flex-start;gap:6px}}
+@media(prefers-reduced-motion:reduce){.go img{transition:none}.go:hover img{transform:none}}
+</style>
 </head>
 <body>
-<div id="root"></div>
-<noscript>Карта рисуется на вашем компьютере, для этого нужен JavaScript.</noscript>
-
-<template id="screen">
-<div class="{{ rootC }}" data-theme="{{ theme }}" ref="{{ ref.host }}" onKeyDown="{{ onKey }}" style="position: relative; width: 100%; height: 100vh; min-height: 440px; overflow: clip; background: var(--map-haze); color: var(--label-ink)">
-<canvas ref="{{ ref.base }}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%"></canvas>
-<canvas ref="{{ ref.over }}" tabindex="0" role="img" aria-label="Объёмная карта: перешеек и город Ульрихель. Стрелки двигают карту, плюс и минус меняют масштаб." style="position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab"></canvas>
-
-<div class="lay" ref="{{ ref.layer }}">
-<sc-for list="{{ lands }}" as="l" hint-placeholder-count="0"><div data-mk="{{ l.id }}" class="{{ l.cls }}">{{ l.n }}</div></sc-for>
-<sc-for list="{{ pois }}" as="p" hint-placeholder-count="0"><button type="button" data-mk="{{ p.id }}" class="{{ p.cls }}" onClick="{{ p.go }}" aria-label="{{ p.lab }}"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ p.ic }}"></path></svg><b class="label-marker" data-lb="1">{{ p.n }}</b></button></sc-for>
-<sc-for list="{{ foes }}" as="f" hint-placeholder-count="0"><button type="button" data-mk="{{ f.id }}" class="{{ f.cls }}" onClick="{{ f.go }}" aria-label="{{ f.lab }}"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ f.ic }}"></path></svg><b class="label-marker" data-lb="1">{{ f.old }}</b></button></sc-for>
-<sc-for list="{{ units }}" as="u" hint-placeholder-count="0"><button type="button" data-mk="{{ u.id }}" class="{{ u.cls }}" onClick="{{ u.go }}" aria-label="{{ u.lab }}"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ u.ic }}"></path></svg><sc-if value="{{ u.sent }}" hint-placeholder-val="{{ false }}"><u><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"></path></svg></u></sc-if><sc-if value="{{ u.draft }}" hint-placeholder-val="{{ false }}"><u class="d"></u></sc-if><b class="label-marker" data-lb="1">{{ u.s }}</b></button></sc-for>
-<sc-if value="{{ pop }}" hint-placeholder-val="{{ false }}">
-<div data-mk="pop" class="plate pop">
-<sc-if value="{{ popC }}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-direction: column; gap: var(--space-12)">
-<div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-8)"><span class="card-title-large">{{ popC.n }}</span><span class="{{ popC.wc }}">{{ popC.when }}</span></div>
-<div>{{ popC.what }}</div>
-<sc-if value="{{ popC.old }}" hint-placeholder-val="{{ false }}"><div class="muted note">Где отряд сейчас, неизвестно. Метка стоит там, где его видели последний раз.</div></sc-if>
-<div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px"><span style="color: var(--text-muted)">Источник: {{ popC.src }}</span><span style="color: var(--text-muted)">Уверенность {{ popC.confT }}</span><span style="display: flex; gap: var(--space-4)" aria-hidden="true"><sc-for list="{{ popC.conf }}" as="c" hint-placeholder-count="10"><span class="{{ c.c }}"></span></sc-for></span></div>
-<sc-if value="{{ popC.live }}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: var(--space-8)"><button type="button" class="bt" style="flex: 1; padding: 0 10px" onClick="{{ popC.rec }}">Разведать</button><button type="button" class="bt go" style="flex: 1; padding: 0 10px" onClick="{{ popC.hit }}">Атаковать</button></div></sc-if>
-</div>
-</sc-if>
-<sc-if value="{{ popB }}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-direction: column; gap: var(--space-12)">
-<div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-8)"><span class="card-title">{{ popB.n }}</span><span class="{{ popB.sc }}">{{ popB.st }}</span></div>
-<div>{{ popB.what }}</div>
-<sc-if value="{{ popB.can }}" hint-placeholder-val="{{ false }}"><button type="button" class="bt" onClick="{{ popB.raze }}">Приказать снести</button></sc-if>
-</div>
-</sc-if>
-<sc-if value="{{ popU }}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-direction: column; gap: var(--space-8)"><span class="card-title">{{ popU.n }}</span><span>{{ popU.what }}</span><span style="color: var(--text-muted)">На ходу {{ popU.t }}: сила {{ popU.f }}, дух {{ popU.m }}</span></div>
-</sc-if>
-</div>
-</sc-if>
-</div>
-
-<div class="top">
-<div class="plate" style="display: flex; align-items: center; gap: 14px; padding: var(--space-8) 18px var(--space-8) var(--space-12)">
-<svg width="34" height="44" viewBox="0 0 34 44" aria-hidden="true"><path d="M17 1V31" stroke="var(--paper)" stroke-width="2"></path><path d="M3 33a16 16 0 0 1 28 0" fill="none" stroke="var(--own-focus)" stroke-width="3"></path><path d="M10 40a10 10 0 0 1 14 0" fill="none" stroke="var(--own-focus)" stroke-width="3"></path><rect x="13.5" y="10" width="7" height="10" fill="var(--paper)"></rect></svg>
-<nav aria-label="Ходы" style="display: flex; align-items: center"><sc-for list="{{ turns }}" as="t" hint-placeholder-count="7"><button type="button" class="{{ t.cls }}" aria-label="{{ t.lab }}" aria-current="{{ t.cur }}" onClick="{{ t.go }}">{{ t.n }}</button></sc-for></nav>
-<div style="line-height: 1.35"><div style="font-weight: 600">{{ dl }}</div><div class="muted caption">{{ sentN }}</div></div>
-</div>
-<div style="display: flex; gap: var(--space-8); flex-wrap: wrap; justify-content: flex-end">
-<button type="button" class="bt pt" onClick="{{ publish }}"><span class="ptl">Прототип: опубликовать ход</span><span class="pts">Опубликовать</span></button>
-<div class="plate" style="display: flex; padding: 0">
-<button type="button" class="ic" aria-label="Найти на карте" onClick="{{ openFind }}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"></circle><path d="M15 15l5.5 5.5"></path></svg></button>
-<button type="button" class="ic" aria-label="Условные знаки" onClick="{{ openLeg }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h5v5H4zM6.5 13.500l3 3-3 3-3-3zM13 7.500h8M13 16.500h8"></path></svg></button>
-<button type="button" class="ic sky" aria-label="{{ skyL }}" title="{{ skyL }}" aria-pressed="{{ isNight }}" onClick="{{ sky }}"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.8 14.600A8.3 8.3 0 0 1 9.4 4.200a8.3 8.3 0 1 0 10.4 10.400z"></path></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.800a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.400zM12 2.200v2.200M12 19.600v2.200M2.2 12h2.200M19.6 12h2.200M5.1 5.100l1.5 1.500M17.4 17.400l1.5 1.500M5.1 18.900l1.5-1.500M17.4 6.600l1.5-1.5"></path></svg></button>
-</div>
-<button type="button" class="bt go" onClick="{{ openSheet }}" style="display: flex; align-items: center; gap: 9px">Сводка<sc-if value="{{ unread }}" hint-placeholder-val="{{ true }}"><span style="width: 9px; height: 9px; border-radius: 50%; background: #fff"></span></sc-if></button>
-</div>
-</div>
-
-<div class="plate rail" style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; padding: var(--space-4)">
-<sc-for list="{{ scales }}" as="c" hint-placeholder-count="4"><button type="button" class="{{ c.cls }}" aria-pressed="{{ c.on }}" onClick="{{ c.go }}">{{ c.t }}</button></sc-for>
-<div style="display: flex; border-top: 1px solid var(--ink-line); margin-top: 4px; padding-top: var(--space-4)"><button type="button" class="ic" style="flex: 1" aria-label="Дальше" onClick="{{ zout }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button><button type="button" class="ic" style="flex: 1" aria-label="Ближе" onClick="{{ zin }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg></button></div>
-<button type="button" class="sc note" aria-pressed="{{ plan }}" onClick="{{ flip }}" style="text-align: center">{{ planT }}</button>
-</div>
-
-<div class="foot" style="position: absolute; left: 20px; top: 90px; color: var(--label-ink); font-size: 13px; font-weight: 500; text-shadow: 0 0 4px var(--label-halo), 0 0 4px var(--label-halo), 0 0 8px var(--label-halo); pointer-events: none"><div ref="{{ ref.read }}"></div><div style="display: flex; align-items: center; gap: var(--space-8); margin-top: 5px"><span ref="{{ ref.bar }}" style="display: block; width: 90px; height: 5px; border: 2px solid var(--label-ink); border-top: 0; box-sizing: border-box; filter: drop-shadow(0 0 2px var(--label-halo))"></span><span ref="{{ ref.barT }}"></span></div></div>
-
-<div class="{{ dockC }}">
-<sc-if value="{{ idle }}" hint-placeholder-val="{{ true }}">
-<div class="plate toks rise" style="display: flex; gap: 2px; padding: 5px; width: 100%; max-width: 1180px">
-<sc-for list="{{ units }}" as="u" hint-placeholder-count="6"><button type="button" class="tok" onClick="{{ u.go }}"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ u.ic }}"></path></svg></span><span style="display: flex; flex-direction: column; line-height: 1.3; min-width: 0"><span style="font-weight: 500">{{ u.s }}</span><span class="{{ u.stc }}">{{ u.st }}</span></span></button></sc-for>
-</div>
-</sc-if>
-<sc-if value="{{ cmd }}" hint-placeholder-val="{{ false }}">
-<section class="plate rise" aria-label="Приказ" style="width: 100%; max-width: 1080px; padding: 14px var(--space-20) 18px; display: flex; flex-direction: column; gap: var(--space-12)">
-<div style="display: flex; align-items: center; gap: var(--space-12)"><span class="muted note" style="flex: 1">{{ uw }}</span><button type="button" class="ic" aria-label="Предыдущий отряд" onClick="{{ prev }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"></path></svg></button><button type="button" class="ic" aria-label="Следующий отряд" onClick="{{ next }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"></path></svg></button><button type="button" class="ic" aria-label="Закрыть приказ" onClick="{{ unsel }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
-<sc-if value="{{ ask }}" hint-placeholder-val="{{ false }}">
-<div class="phr phrase">{{ un }}. Что приказать?</div>
-<div style="display: flex; flex-wrap: wrap; gap: var(--space-8)"><sc-for list="{{ verbs }}" as="v" hint-placeholder-count="7"><button type="button" class="vb order-verb" onClick="{{ v.go }}">{{ v.b }}</button></sc-for></div>
-</sc-if>
-<sc-if value="{{ comp }}" hint-placeholder-val="{{ false }}">
-<div class="phr phrase"><sc-for list="{{ parts }}" as="p" hint-placeholder-count="3"><sc-if value="{{ p.txt }}" hint-placeholder-val="{{ true }}"><span>{{ p.t }}</span></sc-if><sc-if value="{{ p.chip }}" hint-placeholder-val="{{ false }}"><button type="button" class="{{ p.cls }}" onClick="{{ p.act }}">{{ p.t }}</button></sc-if></sc-for></div>
-<sc-if value="{{ showOpt }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8)"><span style="color: var(--text-muted); margin-right: 6px">{{ optL }}</span><sc-for list="{{ opts }}" as="x" hint-placeholder-count="3"><button type="button" class="{{ x.cls }}" aria-pressed="{{ x.on }}" onClick="{{ x.go }}">{{ x.t }}</button></sc-for></div></sc-if>
-<sc-if value="{{ hint }}" hint-placeholder-val="{{ true }}"><div style="color: var(--text-muted)">{{ hint }}</div></sc-if>
-<div style="display: flex; flex-wrap: wrap; gap: var(--space-8)"><input class="fld" style="flex: 1 1 260px; width: auto" type="text" aria-label="{{ noteL }}" placeholder="{{ noteL }}" value="{{ note }}" onChange="{{ onNote }}"><sc-if value="{{ undo }}" hint-placeholder-val="{{ false }}"><button type="button" class="bt" onClick="{{ onUndo }}">Убрать точку</button></sc-if><button type="button" class="bt" onClick="{{ other }}">Другой приказ</button><button type="button" class="bt go" aria-disabled="{{ cant }}" onClick="{{ send }}">{{ sendT }}</button></div>
-</sc-if>
-<sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-12) 24px"><div style="flex: 1 1 420px"><div class="phr phrase">{{ said }}</div><sc-if value="{{ saidN }}" hint-placeholder-val="{{ false }}"><div style="color: var(--text-muted)">{{ saidN }}</div></sc-if><div style="color: var(--own-soft); font-weight: 600; margin-top: 4px">{{ rev }}</div></div><div style="display: flex; gap: var(--space-8)"><button type="button" class="bt" onClick="{{ withdraw }}">Отозвать</button><button type="button" class="bt" onClick="{{ edit }}">Изменить</button></div></div>
-</sc-if>
-</section>
-</sc-if>
-<sc-if value="{{ past }}" hint-placeholder-val="{{ false }}">
-<section class="plate rise" aria-label="История" style="width: 100%; max-width: 900px; padding: var(--space-16) var(--space-20); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-12) 24px"><span class="turn-history">{{ view }}</span><div style="flex: 1 1 340px"><div class="lead">{{ pastT }}</div><div class="muted note" style="margin-top: 2px">Так это видел Союз на ходу {{ view }}. Того, что узнали позже, здесь нет.</div></div><button type="button" class="bt go" onClick="{{ back }}">Вернуться к ходу {{ now }}</button></section>
-</sc-if>
-<sc-if value="{{ pub }}" hint-placeholder-val="{{ false }}"><div class="plate rise wait" role="status" style="padding: var(--space-20) 26px; font-size: 20px; font-weight: 300"><i></i><i></i><i></i> Ведущий разбирает приказы и публикует ход</div></sc-if>
-</div>
-
-<sc-if value="{{ hasSay }}" hint-placeholder-val="{{ false }}"><div class="plate rise" role="status" style="position: absolute; left: 50%; top: 92px; width: max-content; max-width: min(520px, 86%); margin-left: 0; translate: -50% 0; padding: var(--space-12) 18px; background: var(--sheet); color: var(--sheet-ink); font-weight: 500; text-align: center">{{ say }}</div></sc-if>
-
-<sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}">
-<article class="sheet report-text" data-scroll="1" aria-label="Сводка" style="position: absolute; right: 16px; top: 76px; bottom: 16px; width: var(--size-report); box-sizing: border-box; overflow: auto; padding: 24px var(--space-28) var(--space-28); display: flex; flex-direction: column; gap: 18px">
-<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-12)"><h1 class="report-title" style="margin: 0">{{ rT }}</h1><button type="button" class="ic" style="color: var(--sheet-ink); margin: -6px -12px 0 0" aria-label="Закрыть сводку" onClick="{{ closeSheet }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
-<sc-for list="{{ rPub }}" as="p" hint-placeholder-count="2"><p>{{ p.x }}</p></sc-for>
-<sc-if value="{{ hasRes }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 18px; border-top: 2px solid var(--sheet-ink); padding-top: 18px"><h2 class="card-title" style="margin: 0">Ваши приказы</h2><sc-for list="{{ rRes }}" as="x" hint-placeholder-count="2"><div style="display: flex; flex-direction: column; gap: var(--space-4); align-items: flex-start"><div style="display: flex; flex-wrap: wrap; gap: var(--space-4) 10px; align-items: center"><span style="font-weight: 600">{{ x.n }}</span><span class="{{ x.cls }}">{{ x.out }}</span></div><p>{{ x.x }}</p><button type="button" class="lnk" onClick="{{ x.act }}">Показать на карте</button></div></sc-for></div></sc-if>
-<sc-if value="{{ hasOwn }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 14px; border-top: 2px solid var(--sheet-ink); padding-top: 18px"><h2 class="card-title" style="margin: 0">Только для Союза Вереси</h2><sc-for list="{{ rOwn }}" as="x" hint-placeholder-count="2"><div style="display: flex; flex-direction: column; gap: 2px; align-items: flex-start"><p>{{ x.x }}</p><sc-if value="{{ x.has }}" hint-placeholder-val="{{ true }}"><button type="button" class="lnk" onClick="{{ x.act }}">{{ x.l }}</button></sc-if></div></sc-for></div></sc-if>
-<button type="button" class="lnk" style="margin-top: auto" onClick="{{ reset }}">Прототип: начать заново с хода 7</button>
-</article>
-</sc-if>
-
-<sc-if value="{{ find }}" hint-placeholder-val="{{ false }}">
-<div class="plate fdr rise" data-scroll="1" style="position: absolute; right: 16px; top: 76px; width: 360px; box-sizing: border-box; padding: 10px"><input class="fld" type="search" aria-label="Поиск" placeholder="Отряд, место или постройка" value="{{ q }}" onChange="{{ onQ }}"><div style="margin-top: 6px"><sc-for list="{{ found }}" as="a" hint-placeholder-count="5"><button type="button" class="row" onClick="{{ a.go }}"><span style="font-weight: 500">{{ a.n }}</span><span class="muted caption" style="text-align: right">{{ a.d }}</span></button></sc-for><sc-if value="{{ nothing }}" hint-placeholder-val="{{ false }}"><div style="padding: var(--space-12); color: var(--text-muted)">Среди того, что знает Союз, такого нет.</div></sc-if></div></div>
-</sc-if>
-
-<sc-if value="{{ leg }}" hint-placeholder-val="{{ false }}">
-<div class="plate fdr rise" data-scroll="1" style="position: absolute; right: 16px; top: 76px; width: 360px; box-sizing: border-box; padding: var(--space-20)"><div class="leg note">
-<svg viewBox="0 0 52 34" aria-hidden="true"><rect x="13" y="4" width="26" height="26" rx="5" fill="var(--own)" stroke="#fff" stroke-width="2"></rect></svg><span>Ваш отряд</span>
-<svg viewBox="0 0 52 34" aria-hidden="true"><rect x="16" y="7" width="20" height="20" rx="2" transform="rotate(45 26 17)" fill="var(--foe)" stroke="#fff" stroke-width="2"></rect></svg><span>Противник, виден сейчас</span>
-<svg viewBox="0 0 52 34" aria-hidden="true"><rect x="16" y="7" width="20" height="20" rx="2" transform="rotate(45 26 17)" fill="#fff" stroke="var(--foe-line)" stroke-width="2.5" stroke-dasharray="5 3"></rect></svg><span>Противника видели здесь раньше. Рядом номер хода</span>
-<svg viewBox="0 0 52 34" aria-hidden="true"><path d="M4 25L22 12l24 6" fill="none" stroke="var(--line-halo)" stroke-width="7"></path><path d="M4 25L22 12l24 6" fill="none" stroke="var(--line-draft)" stroke-width="3" stroke-dasharray="7 5"></path></svg><span>Черновик приказа</span>
-<svg viewBox="0 0 52 34" aria-hidden="true"><path d="M4 25L22 12l24 6" fill="none" stroke="var(--line-halo)" stroke-width="7"></path><path d="M4 25L22 12l24 6" fill="none" stroke="var(--line-own)" stroke-width="3.5"></path></svg><span>Приказ отправлен ведущему</span>
-<svg viewBox="0 0 52 34" aria-hidden="true"><path d="M3 15h46" stroke="var(--foe)" stroke-width="4"></path><path d="M3 20h46" stroke="var(--own)" stroke-width="4"></path></svg><span>Линия фронта, ваша сторона синяя</span>
-<svg viewBox="0 0 52 34" aria-hidden="true"><path d="M26 3l12 7v14l-12 7-12-7V10z" fill="var(--foe)" fill-opacity=".45" stroke="#fff" stroke-width="2"></path></svg><span>{{ lgHex }}</span>
-<svg viewBox="0 0 52 34" aria-hidden="true"><path d="M4 24l7-10 7 10 7-10 7 10 7-10 7 10" fill="none" stroke="#fff" stroke-width="7"></path><path d="M4 24l7-10 7 10 7-10 7 10 7-10 7 10" fill="none" stroke="var(--ink-1)" stroke-width="3"></path></svg><span>Окоп, остаётся навсегда</span>
-<svg viewBox="0 0 52 34" aria-hidden="true"><path d="M8 26a7 7 0 0 1 2-13 10 10 0 0 1 19-3 8 8 0 0 1 13 7 5 5 0 0 1-1 9z" fill="var(--map-cloud)" stroke="var(--text-muted)" stroke-width="1.5"></path></svg><span>{{ lgFog }}</span>
-</div></div>
-</sc-if>
-
-<sc-if value="{{ loading }}" hint-placeholder-val="{{ true }}"><div style="position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none"><div class="plate wait" role="status" style="padding: 18px 24px; font-size: 18px; font-weight: 300"><i></i><i></i><i></i> Собираю карту</div></div></sc-if>
-<sc-if value="{{ err }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; display: grid; place-items: center"><div class="plate" role="alert" style="padding: 22px 26px; max-width: 360px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start"><span style="font-size: 18px">Карта не загрузилась. Проверьте соединение и попробуйте ещё раз.</span><button type="button" class="bt go" onClick="{{ retry }}">Загрузить снова</button></div></div></sc-if>
-</div>
-</template>
-
-<script src="vendor/react.production.min.js"></script>
-<script src="vendor/react-dom.production.min.js"></script>
-<script src="js/view.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/app.js"></script>
-<script>View.mount(Component, document.getElementById('screen'), document.getElementById('root'));</script>
+<header><h1>Delocesti</h1></header>
+<main>
+<a class="go" href="city.html"><img src="photos/cover-city.jpg" alt=""><b>Ульрихель</b><span>Город, отряды и приказы.</span></a>
+<a class="go" href="planet.html"><img src="photos/cover-planet.jpg" alt=""><b>Планета</b><span>Армии, эскадры на орбите и фронт целиком.</span></a>
+</main>
+<footer><a href="editor.html">Открыть редактор</a><span>Всё, что видно в городе и на планете, меняется там</span></footer>
 </body>
 </html>

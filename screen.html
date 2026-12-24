@@ -1,0 +1,23 @@
+<!-- Разметка экрана города. Её читают city.html и editor.html. Сама картинка рисуется на холсте в js/screen.js, здесь поля для письма и кнопки для клавиатуры -->
+<main class="stage dl" data-theme="{{ theme }}" ref="{{ ref.host }}" onKeyDown="{{ onKey }}">
+<canvas ref="{{ ref.base }}" aria-hidden="true"></canvas>
+<canvas class="hand" ref="{{ ref.over }}" tabindex="0" role="img" aria-label="Объёмная карта: перешеек и город Ульрихель. Стрелки двигают карту, плюс и минус меняют масштаб. Всё остальное есть кнопками дальше по Tab."></canvas>
+<div hidden><div ref="{{ ref.read }}"></div><span ref="{{ ref.bar }}"></span><span ref="{{ ref.barT }}"></span></div>
+<sc-if value="{{ ready }}">
+<div class="sr">
+<section aria-label="Приказ"><sc-for list="{{ order }}" as="a"><button type="button" aria-pressed="{{ a.on }}" onClick="{{ a.go }}" onFocus="{{ a.see }}" onBlur="{{ a.off }}">{{ a.t }}</button></sc-for></section>
+<section aria-label="Карточка"><sc-for list="{{ cardList }}" as="a"><button type="button" onClick="{{ a.go }}" onFocus="{{ a.see }}" onBlur="{{ a.off }}">{{ a.t }}</button></sc-for></section>
+<nav aria-label="Приборы"><sc-for list="{{ main }}" as="a"><button type="button" aria-pressed="{{ a.on }}" onClick="{{ a.go }}" onFocus="{{ a.see }}" onBlur="{{ a.off }}">{{ a.t }}</button></sc-for></nav>
+<nav aria-label="Ходы"><sc-for list="{{ turnList }}" as="a"><button type="button" onClick="{{ a.go }}" onFocus="{{ a.see }}" onBlur="{{ a.off }}">{{ a.t }}</button></sc-for></nav>
+<section aria-label="Отряды и места на карте"><sc-for list="{{ markList }}" as="a"><button type="button" onClick="{{ a.go }}" onFocus="{{ a.see }}" onBlur="{{ a.off }}">{{ a.t }}</button></sc-for></section>
+<sc-if value="{{ sheet }}"><article aria-label="Сводка"><h1>{{ rT }}</h1><sc-for list="{{ rPub }}" as="p"><p>{{ p.x }}</p></sc-for><sc-for list="{{ rRes }}" as="p"><p>{{ p.n }}, {{ p.out }}. {{ p.x }}</p></sc-for><sc-for list="{{ rOwn }}" as="p"><p>{{ p.x }}</p></sc-for></article></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ writing }}"><input class="pen" ref="{{ ref.pen }}" type="text" aria-label="{{ noteL }}" placeholder="{{ noteL }}" value="{{ note }}" onChange="{{ onNote }}"></sc-if>
+<sc-if value="{{ find }}"><input class="pen" ref="{{ ref.seek }}" type="search" aria-label="Поиск" placeholder="Отряд, место или постройка" value="{{ q }}" onChange="{{ onQ }}"></sc-if>
+<sc-if value="{{ find }}"><div class="sr"><sc-for list="{{ colList }}" as="a"><button type="button" onClick="{{ a.go }}" onFocus="{{ a.see }}" onBlur="{{ a.off }}">{{ a.t }}</button></sc-for></div></sc-if>
+<sc-if value="{{ sheet }}"><div class="sr"><sc-for list="{{ colList }}" as="a"><button type="button" onClick="{{ a.go }}" onFocus="{{ a.see }}" onBlur="{{ a.off }}">{{ a.t }}</button></sc-for></div></sc-if>
+<div class="sr" role="status">{{ told }}</div>
+<sc-if value="{{ loading }}"><div class="wait" role="status"><b>УЛЬРИХЕЛЬ</b><i></i><span>Принимаем снимки города</span></div></sc-if>
+<sc-if value="{{ err }}"><div class="wait" role="alert"><b>НЕТ СВЯЗИ</b><span>Карта не загрузилась. Проверьте соединение.</span><button type="button" onClick="{{ retry }}">Загрузить снова</button></div></sc-if>
+</main>

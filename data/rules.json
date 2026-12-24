@@ -1,0 +1,23 @@
+{
+ "units": {
+  "exo": {"see":3,"go":5,"range":0,"fly":false,"quiet":false,"take":true,"hold":true,"fight":true,"build":false},
+  "walk": {"see":2.4,"go":7,"range":0,"fly":false,"quiet":false,"take":true,"hold":true,"fight":true,"build":false},
+  "swarm": {"see":3.6,"go":14,"range":0,"fly":true,"quiet":true,"take":false,"hold":false,"fight":false,"build":false},
+  "rail": {"see":1.8,"go":3,"range":14,"fly":false,"quiet":false,"take":true,"hold":false,"fight":false,"build":false},
+  "eng": {"see":2,"go":4,"range":0,"fly":false,"quiet":false,"take":true,"hold":true,"fight":false,"build":true},
+  "agent": {"see":2.4,"go":6,"range":0,"fly":false,"quiet":true,"take":false,"hold":false,"fight":false,"build":false}
+ },
+ "orders": {
+  "move": {"name":"Идти","one":"идёт","many":"идут","ask":"Как идти","options":["осторожно","обычным шагом","быстро","скрытно"],"first":1},
+  "recon": {"name":"Разведать","one":"разведывает","many":"разведывают","ask":"Чем смотреть","options":["дронами","дозором","с орбиты"],"first":0},
+  "fort": {"name":"Окопаться","one":"окапывается","many":"окапываются"},
+  "hit": {"name":"Атаковать","one":"атакует","many":"атакуют","ask":"Зачем","options":["чтобы выбить","чтобы сковать","чтобы уничтожить"],"first":0},
+  "raze": {"name":"Снести","one":"сносит","many":"сносят"},
+  "build": {"name":"Построить","one":"строит","many":"строят","ask":"Что строить","options":["окоп","баррикаду"],"first":0},
+  "own": {"name":"Другое","one":"действует по-своему","many":"действуют по-своему"}
+ },
+ "sight": {"city":1.35},
+ "recon": {"city":[0.75,0.5,1.2],"field":[1.6,1,2.3]},
+ "capture": 0.3,
+ "planet": {"go":18,"drop":22,"shift":40,"clash":5.4,"landing":90,"win":10,"lose":30}
+}

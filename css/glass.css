@@ -1,0 +1,24 @@
+/* Экран в языке штабной карты. Цвета сторон одинаковые днём и ночью: свои голубые, чужие красные.
+   Знаки, приборы и карточки рисует js/screen.js, их цвета лежат в data/style.json */
+
+html, body { margin: 0; height: 100%; background: #05070b; }
+.stage { position: relative; width: 100%; height: 100vh; height: 100dvh; min-height: 420px; overflow: clip; background: #05070b; color: #dbe8e8; font: 500 17px/1.3 "Fira Sans Condensed", "Arial Narrow", sans-serif; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; outline: none; }
+.stage canvas.hand { touch-action: none; cursor: grab; }
+
+/* То же самое, что нарисовано, но кнопками: для клавиатуры и чтения с экрана */
+.sr, .sr button { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Единственное, что нельзя нарисовать: поля, куда пишут */
+.stage .pen { position: absolute; left: 0; top: 0; box-sizing: border-box; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; outline: none; color: #fff; caret-color: #5fe0fb; font: 500 20px/1.2 "Fira Sans Condensed", "Arial Narrow", sans-serif; letter-spacing: .2px; text-shadow: 0 0 3px rgba(3,7,12,.9), 0 0 8px rgba(3,7,12,.8); }
+/* поле подчёркнуто голубым на холсте, рамка браузера не нужна */
+.stage .pen:focus, .stage .pen:focus-visible { outline: none; box-shadow: none; }
+.stage .pen::placeholder { color: #a9babd; opacity: 1; }
+.stage .pen::-webkit-search-cancel-button { display: none; }
+
+.stage .wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; font-size: 20px; pointer-events: none; }
+.stage .wait b { font-size: 34px; font-weight: 500; letter-spacing: 7px; margin-right: -7px; }
+.stage .wait i { display: block; width: 180px; height: 2px; background: linear-gradient(90deg, #5fe0fb 0 40%, rgba(95,224,251,.18) 40%); background-size: 180px 2px; animation: run 1.4s linear infinite; }
+.stage .wait button { pointer-events: auto; font: inherit; color: #8fdcf0; background: none; border: 0; border-bottom: 1px solid; padding: 10px 2px 3px; cursor: pointer; }
+@keyframes run { from { background-position: 0 0; } to { background-position: 180px 0; } }
+@media (prefers-reduced-motion: reduce) { .stage .wait i { animation: none; } }

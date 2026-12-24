@@ -1,4 +1,4 @@
-// Экран игрока: разметка лежит в index.html внутри <template id="screen">, данные отдаёт renderVals() из app.js.
+// Экран игрока: разметка лежит в screen.html, данные отдаёт renderVals() из app.js.
 //   {{ путь }}                       подставить значение
 //   <sc-if value="{{ x }}">          показать, если x есть
 //   <sc-for list="{{ xs }}" as="x">  повторить для каждого
@@ -14,9 +14,13 @@ class View extends React.Component {
     super.setState(next, done);
   }
 
-  static mount(Screen, template, root) {
-    Screen.screen = View.compile(template.content);
-    ReactDOM.createRoot(root).render(React.createElement(Screen));
+  // разметка лежит в screen.html, данные в data/. Когда приходит и то и другое, экран появляется
+  static async start(Screen, root, ready) {
+    const get = async u => { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(u + ' ' + r.status); return r; };   // правки с сайта видны сразу, а не через десять минут
+    try {
+      const page = document.getElementById('screen'), [html] = await Promise.all([page ? page.innerHTML : get('screen.html').then(r => r.text()), DATA.load(u => get(u).then(r => r.json()))]); if (ready) await ready();
+      const t = document.createElement('template'); t.innerHTML = html; Screen.screen = View.compile(t.content); ReactDOM.createRoot(root).render(React.createElement(Screen));
+    } catch (e) { console.error(e); root.textContent = 'Игра не загрузилась. Проверьте соединение и обновите страницу.'; }
   }
 
   static compile(parent) {

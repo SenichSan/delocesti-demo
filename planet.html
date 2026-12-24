@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Планета · Delocesti</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="css/fonts.css">
+<style>
+/* Окон нет: всё, кроме поля для имени, рисуется на холсте и проходит через стекло (js/planet) */
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#04080a;color:#dcebe8;font:500 17px/1.35 "Fira Sans Condensed","Arial Narrow",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+main{position:fixed;inset:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:crosshair}
+canvas.hit{cursor:pointer}canvas.pan{cursor:grabbing}
+#name{position:absolute;margin:0;padding:0;border:0;outline:none;background:none;color:#fff;caret-color:#5fe0fb;font:inherit;text-transform:uppercase;letter-spacing:.03em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#load{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;font-size:20px;background:#04080a;transition:opacity .8s}
+#load.off{opacity:0;pointer-events:none}
+progress{width:min(320px,70vw);height:3px;appearance:none;border:0;background:#1a2a2c}progress::-webkit-progress-bar{background:#1a2a2c}progress::-webkit-progress-value{background:#4fd3ea}progress::-moz-progress-bar{background:#4fd3ea}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<canvas id="view" tabindex="0" aria-label="Штабная карта. Стрелки двигают карту, плюс и минус меняют масштаб, пробел завершает ход, F раскрывает на весь экран"></canvas>
+<input id="name" maxlength="24" aria-label="Имя части" autocomplete="off" spellcheck="false" hidden>
+<p id="say" class="sr" role="status"></p>
+<nav id="walk" class="sr" aria-label="Войска и места"></nav>
+<div id="load"><span id="loadText">Принимаем снимки местности</span><progress id="bar" max="1" value="0" aria-label="Загрузка"></progress></div>
+</main>
+<script src="js/marks.js"></script>
+<script src="js/planet/load.js"></script>
+<script src="js/planet/glass.js"></script>
+<script src="js/planet/board.js"></script>
+<script src="js/planet/base.js"></script>
+<script src="js/planet/world.js"></script>
+<script src="js/planet/planet.js"></script>
+<script src="js/planet/edit.js"></script>
+<script src="js/planet/stage.js"></script>
+</body>
+</html>

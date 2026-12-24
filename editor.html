@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Редактор · Delocesti</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' data: blob: https://api.github.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/glass.css">
+<link rel="stylesheet" href="css/editor.css">
+</head>
+<body data-view="city">
+<header id="bar">
+<h1><a href="./" title="На главную">Delocesti</a></h1>
+<div class="grp2 seg" role="group" aria-label="Что показать"><button type="button" class="b" id="to-city" aria-pressed="true">Город</button><button type="button" class="b" id="to-planet" aria-pressed="false">Планета</button></div>
+<div class="grp2"><button type="button" class="b sq" id="undo" aria-label="Отменить" title="Отменить, Ctrl+Z" disabled><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5L4 10l4.5 4.5M4 10h10a5.5 5.5 0 0 1 0 11h-3"></path></svg></button><button type="button" class="b sq" id="redo" aria-label="Повторить" title="Повторить, Ctrl+Shift+Z" disabled><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5.5L20 10l-4.5 4.5M20 10H10a5.5 5.5 0 0 0 0 11h3"></path></svg></button></div>
+<p id="state" role="status">Открываю редактор…</p>
+<button type="button" class="b" id="diff" disabled>Правок нет</button>
+<button type="button" class="b sq" id="sky" aria-label="День или ночь" title="День или ночь"><svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.500 4a8.5 8.5 0 1 0 10.5 10.5z"></path></svg></button>
+<button type="button" class="b" id="play" aria-pressed="false">Проверить в игре</button>
+<button type="button" class="b main" id="save" title="Ctrl+S" disabled hidden>Сохранить</button>
+</header>
+<nav id="left" aria-label="Полки"><input type="search" id="find" class="in" placeholder="Найти" aria-label="Найти предмет"><div id="tree"></div></nav>
+<main id="map"><div id="root"></div><iframe id="globe" title="Планета"></iframe></main>
+<aside id="props" aria-label="Свойства"></aside>
+<dialog id="dlg" aria-label="Список правок"></dialog>
+<script src="vendor/react.production.min.js"></script>
+<script src="vendor/react-dom.production.min.js"></script>
+<script src="js/view.js"></script>
+<script src="js/data.js"></script>
+<script src="js/look.js"></script>
+<script src="js/ground.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+<script src="js/marks.js"></script>
+<script src="js/glass.js"></script>
+<script src="js/screen.js"></script>
+<script src="js/edit-schema.js"></script>
+<script src="js/edit-github.js"></script>
+<script src="js/edit-store.js"></script>
+<script src="js/editor.js"></script>
+</body>
+</html>
