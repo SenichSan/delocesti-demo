@@ -6,7 +6,7 @@ async function descend() {
   for (let i = 1, k = still ? 1 : 9; i <= k; i++) { Planet.pulse = 1; Planet.dark = i / k; Planet.moved = true; await wait(.026); } location.href = 'city.html';
 }
 // вернулись кнопкой «назад»: экран снова светлый
-addEventListener('pageshow', () => { going = 0; Planet.dark = 0; Planet.moved = true; });
+addEventListener('pageshow', e => { if (e.persisted && !Planet.editing) Tone.open(); going = 0; Planet.dark = 0; Planet.moved = true; });
 
 // Полный экран. Браузер разрешает его только в ответ на нажатие, а на iPhone не разрешает совсем, там значка нет
 const Full = {
@@ -36,5 +36,5 @@ function wire() {
 (async () => {
   await Files.load(); Planet.glass = new Glass(view); const lite = innerWidth <= 760 || Planet.glass.g.getParameter(Planet.glass.g.MAX_TEXTURE_SIZE) < 8192, raw = await bring(lite ? LIST.lite : LIST.planet, v => { $('bar').value = v; });
   await Promise.all(['500', '600'].map(w => document.fonts.load(w + ' 20px "Fira Sans Condensed"', 'ЫАa7')));
-  Planet.cv = document.createElement('canvas'); Planet.x = Planet.cv.getContext('2d'); Planet.m = new Marks(Planet.x); Planet.pts = new Map(); Planet.resize(); await Planet.open(raw, lite); Planet.walk(); wire(); if (window.PlanetEdit) PlanetEdit.start(); $('load').classList.add('off'); Planet.pulse = still ? 0 : 1; if (!Planet.editing) Planet.greet(); requestAnimationFrame(t => Loop.tick(t));
+  Planet.cv = document.createElement('canvas'); Planet.x = Planet.cv.getContext('2d'); Planet.m = new Marks(Planet.x); Planet.pts = new Map(); Planet.resize(); await Planet.open(raw, lite); Planet.walk(); wire(); if (window.PlanetEdit) PlanetEdit.start(); else Tone.open(); $('load').classList.add('off'); Planet.pulse = still ? 0 : 1; if (!Planet.editing) Planet.greet(); requestAnimationFrame(t => Loop.tick(t));
 })().catch(e => { console.error(e); $('load').classList.remove('off'); $('loadText').textContent = String(e.message) === 'webgl2' ? 'Браузеру не хватает WebGL 2. Откройте страницу в свежем Chrome, Firefox или Safari' : 'Снимки не загрузились. Обновите страницу'; $('bar').remove(); });

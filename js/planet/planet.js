@@ -23,7 +23,7 @@ const Planet = Object.assign(Object.create(Base), {
   to(p, R = this.cam.R) { this.zt = null; const a = { ...this.cam }; this.fly = { a, d1: ((p[0] - a.lon + 540) % 360) - 180, d2: p[1] - a.lat, R, t: 0, d: still ? .001 : clamp(.5 + arc([a.lon, a.lat], p) / 90, .6, 1.5) }; },
   step(dt) { const f = this.fly, c = this.cam; if (f) { f.t += dt; const e = swing(f.t / f.d); c.lon = f.a.lon + f.d1 * e; c.lat = f.a.lat + f.d2 * e; c.R = Math.exp(lerp(Math.log(f.a.R), Math.log(f.R), e)); this.bound(); if (f.t >= f.d) this.fly = null; } else if (this.spin && !this.act) { const s = this.spin; c.lon += s[0] * dt; c.lat += s[1] * dt; this.bound(); const k = Math.exp(-dt * 4.5); s[0] *= k; s[1] *= k; if (Math.hypot(...s) < .6) this.spin = null; } this.glide(dt); },
   // крутят шар, меняют масштаб, тянут знак или выбирают место высадки
-  acting() { return !flatGrid && !!(this.act?.far && !['ui', 'none', 'put'].includes(this.act.t) || this.act?.t === 'pinch' || this.fly || this.zt || this.spin || this.tool === 'land'); },
+  acting() { return !flatGrid && !!(this.act?.far && !['ui', 'none', 'put', 'slide'].includes(this.act.t) || this.act?.t === 'pinch' || this.fly || this.zt || this.spin || this.tool === 'land'); },
   busy() { return this.aim > 0 && this.aim < 1 || this.act || this.fly || this.zt || this.spin || this.moved || this.hk < 1 || this.pulse > 0 || this.now - this.selAt < 1.4; },
   at(s) { if (!s) return null; if (s.t === 'unit') return World.unit(s.id)?.p; if (s.t === 'fleet') return World.fleet(s.id)?.p; if (s.t === 'poi') return PLACES[s.id].p; if (s.t === 'mark') { const q = World.mark(s.id); return q && q.pts[q.pts.length >> 1]; } if (s.t === 'clash') { const a = World.unit(s.a), b = World.unit(s.b); return a && b && arc(a.p, b.p) < RULE.clash ? along(a.p, b.p, .5) : null; } return s.p; },
   pick(s, go) { if (s && go) { const p = this.at(s); if (p && this.P(p)[2] < .45) this.to(p); } if (s && this.sel && s.t === this.sel.t && s.id === this.sel.id && s.t !== 'prov') return; this.sel = s; this.selAt = this.now; this.rename(false); if (s?.t === 'poi') this.snap(s); },
@@ -102,7 +102,7 @@ const Planet = Object.assign(Object.create(Base), {
       const x0 = 66, y0 = VH - 142, c = 4.2, hot = this.btn(x0 - 4, y0, x0 + 40 * c, y0 + 17 * c, s => this.to([(s[0] - x0) / c * 9 - 180, clamp(90 - (s[1] - y0) / c * 10, -70, 70)]), 'Повернуть планету сюда'); for (const [i, j, h] of this.dots) { g.globalAlpha = h === 'foe' ? .85 : hot ? .5 : .26; g.fillStyle = h === 'foe' ? SIDE.foe.core : '#9fd6cc'; g.fillRect(x0 + i * c, y0 + j * c, 1.9, 1.9); } g.globalAlpha = .6; { const vx = x0 + (cam.lon + 180) / 9 * c, vy = y0 + (90 - cam.lat) / 10 * c; g.strokeStyle = '#eef8fa'; g.lineWidth = 1; g.beginPath(); for (const [i, j] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { g.moveTo(vx + 9 * i, vy + 4 * j); g.lineTo(vx + 9 * i, vy + 7 * j); g.lineTo(vx + 5.5 * i, vy + 7 * j); } g.stroke(); } g.globalAlpha = 1;
       const f = Math.round(World.share() * 100); m.text(`КАРСТ ${f} %`, x0, y0 + 17 * c + 15, 13.5, { c: TXT.ink, a: .55, sp: .4 });
     }
-    this.deck(t);
+    if (Tone.on && !this.editing) Tone.paint(); this.deck(t);
   },
   stirred() { return World.s.units.some(u => !u.o || u.wait || arc(u.o, u.p) > .05) || World.s.fleets.some(f => arc(f.o, f.p) > .05); },
   render(dt) {
@@ -129,7 +129,7 @@ const Planet = Object.assign(Object.create(Base), {
   down(e) {
     if (e.button > 1) return; view.setPointerCapture(e.pointerId); this.fly = this.zt = this.spin = null; this.tip = ''; if (this.naming) $('name').blur(); const s = this.lens(e.clientX, e.clientY); this.pts.set(e.pointerId, s); this.moved = true;
     if (this.pts.size === 2) { if (this.act?.old) World.s = JSON.parse(this.act.old); this.pre = null; const [a, b] = [...this.pts.values()]; this.act = { t: 'pinch', d: gap(a, b), R: this.cam.R, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; return; } if (this.pts.size > 2) return;
-    const touch = e.pointerType === 'touch', w = this.U(...s), o = { from: [e.clientX, e.clientY], w, s, touch, last: s, tm: performance.now() }, f = this.find(...s, touch ? 9 : 0); if (f?.t === 'ui') { this.act = { ...o, t: 'ui', b: f.b }; return; } if (f?.t === 'none') { this.act = { ...o, t: 'none' }; return; }
+    const touch = e.pointerType === 'touch', w = this.U(...s), o = { from: [e.clientX, e.clientY], w, s, touch, last: s, tm: performance.now() }, f = this.find(...s, touch ? 9 : 0); if (f?.t === 'ui') { if (f.b.drag) { this.act = { ...o, t: 'slide', b: f.b }; f.b.drag(s); return; } this.act = { ...o, t: 'ui', b: f.b }; return; } if (f?.t === 'none') { this.act = { ...o, t: 'none' }; return; }
     if ((this.tool === 'front' || this.tool === 'arrow') && w) { this.act = { ...o, t: 'draw', path: [w] }; return; } if (this.tool === 'unit' || this.tool === 'land') { this.act = { ...o, t: 'put' }; return; }
     if (f && ['unit', 'mark', 'grip', 'fleet'].includes(f.t)) { const p = f.t === 'unit' ? this.P(World.unit(f.id).p) : f.t === 'fleet' ? this.P(World.fleet(f.id).p, .14) : s; this.act = { ...o, t: f.t, id: f.id, i: f.i, hit: f, old: JSON.stringify(World.s), off: [p[0] - s[0], p[1] - s[1]], lw: w }; } else this.act = { ...o, t: 'pan', hit: f };
   },
@@ -137,6 +137,7 @@ const Planet = Object.assign(Object.create(Base), {
   move(e) {
     const s = this.lens(e.clientX, e.clientY), a = this.act; if (this.pts.has(e.pointerId)) this.pts.set(e.pointerId, s); this.moved = true; if (e.pointerType !== 'touch') this.mouse = s;
     if (!a) { if (e.pointerType === 'touch') return; const f = this.find(...s); this.tip = f?.t === 'ui' ? f.b.tip : ''; this.tipOn = f?.t === 'ui'; this.over = f && f.t !== 'ui' && f.t !== 'none' && f.t !== 'grip' && !this.tool ? f : null; view.classList.toggle('hit', !!(this.over || f?.t === 'ui' || f?.t === 'grip')); return; }
+    if (a.t === 'slide') return a.b.drag(s);
     if (a.t === 'pinch') { const q = [...this.pts.values()]; if (q.length < 2) return; const c = [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2]; this.roll(c[0] - a.c[0], c[1] - a.c[1]); a.c = c; this.cam.R = a.R * Math.max(20, gap(q[0], q[1])) / a.d; this.bound(); return; }
     if (!a.far && Math.hypot(e.clientX - a.from[0], e.clientY - a.from[1]) < (a.touch ? 9 : 4)) return; if (!a.far) { a.far = true; if (a.t === 'unit' || a.t === 'fleet') this.pick({ t: a.t, id: a.id }); if (a.t === 'ui' && a.b.token) { this.side = a.b.token; this.tool = null; this.pick(null); } }
     if (a.t === 'ui') { if (a.b.token) this.pre = { side: a.b.token, p: s }; return; }
@@ -149,7 +150,7 @@ const Planet = Object.assign(Object.create(Base), {
   },
   flat(w, a) { return [a[0] + ((w[0] - a[0] + 540) % 360 + 360) % 360 - 180, w[1]]; },
   up(e, lost) {
-    if (!this.pts.delete(e.pointerId)) return; const a = this.act; view.classList.remove('pan'); this.moved = true; if (!a) return; if (a.t === 'pinch') { if (!this.pts.size) this.act = null; return; } this.act = null; const pre = this.pre; this.pre = null; if (lost) { if (a.old) World.s = JSON.parse(a.old); return; }
+    if (!this.pts.delete(e.pointerId)) return; const a = this.act; view.classList.remove('pan'); this.moved = true; if (!a) return; if (a.t === 'pinch') { if (!this.pts.size) this.act = null; return; } this.act = null; if (a.t === 'slide') return a.b.done(); const pre = this.pre; this.pre = null; if (lost) { if (a.old) World.s = JSON.parse(a.old); return; }
     const s = this.lens(e.clientX, e.clientY); if (a.t === 'ui') { if (a.far && a.b.token) { if (s[1] < this.VH - 84) { const w = this.U(...s); w ? this.put(pre.side, w) : this.tell('Армия встаёт только на сушу.'); } return; } const b = a.b.r; if (s[0] > b[0] - 8 && s[0] < b[2] + 8 && s[1] > b[1] - 8 && s[1] < b[3] + 8) a.b.f(s); this.tip = ''; return; }
     if (a.t === 'none') return; if (a.t === 'put') { if (this.tool === 'land') { const f = this.sel?.t === 'fleet' && World.fleet(this.sel.id); if (!f || !a.w || arc(f.p, a.w) > RULE.drop) return this.tell('Сюда эскадра не достаёт. Выбери место внутри круга.'); if (!World.land(a.w)) return this.tell('Там вода. Высаживаться нужно на сушу.'); this.tool = null; const u = World.land1(f.id, a.w); if (u) { this.born[u.id] = this.now; this.pulse = .8; this.tell(`${u.n} высаживается. Дальше пойдёт со следующего хода.`); this.pick(null); } return; } return this.put(this.side, a.w); }
     if (a.t === 'draw') { const l = a.path.slice(1).reduce((n, q, i) => n + gap(q, a.path[i]), 0); if (l < this.cam.k * 40) return; const pts = this.thin(a.path).map(q => q.map(tidy)), p = this.run(pts), o = mark(this.tool, this.side, pts, this.tool === 'front' && p.length > 1 ? this.face(p, this.side) : 0); World.edit(b => { b.marks.push(o); }); this.tool = null; return this.pick({ t: 'mark', id: o.id }); }
