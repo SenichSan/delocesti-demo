@@ -120,9 +120,9 @@ class Glass {
     const g = this.g, T = this.T, F = this.F; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, T.marks); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, marks); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     this.pass('globe', F.g, { uSurf: T.surf, uNet: T.net, uInfo: T.info, uOwnA: T.ownA, uOwnB: T.ownB }, set);
     this.pass('join', F.j, { uA: F.g.t, uB: T.marks });
+    g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, F.j.t); g.generateMipmap(g.TEXTURE_2D);
     this.pass('pick', F.n1, { uA: F.j.t }); this.pass('blur', F.n2, { uA: F.n1.t }, { uD: [1, 0] }); this.pass('blur', F.n1, { uA: F.n2.t }, { uD: [0, 1] });
     this.pass('blur', F.f2, { uA: F.n1.t }, { uD: [1, 0] }); this.pass('blur', F.f1, { uA: F.f2.t }, { uD: [0, 1] });
-    g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, F.j.t); g.generateMipmap(g.TEXTURE_2D);
     this.pass('lens', null, { uA: F.j.t, uB: F.n1.t, uC: F.f1.t }, set);
   }
 }

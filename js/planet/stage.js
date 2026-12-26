@@ -1,15 +1,22 @@
 // Запуск планеты: загрузка, общий цикл, мышь и клавиши. Город открывается своей страницей.
 const wait = s => new Promise(r => setTimeout(r, s * 1000));
 let going = 0;
-async function descend() {
-  if (going || Planet.editing) return; Planet.pick(null); Planet.to(PLACES.ulr.p, Planet.maxR()); going = 1; await wait(still ? 0 : 1.1); going = 0; leave('city');
-}
+// В город: камера падает на Ульрихель. В галактику: шар уходит вдаль и гаснет точкой.
+const FAR = .012;
 async function leave(level) {
-  if (going || Planet.editing) return; going = 1; Planet.pick(null);
-  for (let i = 1, k = still ? 1 : 9; i <= k; i++) { Planet.pulse = 1; Planet.dark = i / k; Planet.moved = true; await wait(.026); } LEVELS.go(level);
+  if (going || Planet.editing) return; if (still) return LEVELS.go(level); going = 1; const L = Planet, d = 1.45; L.tool = null; L.pick(null); L.deep = true; L.spin = null;
+  if (level === 'city') { L.to(PLACES.ulr.p, L.maxR() * 1.7, d, LEVELS.out, true); setTimeout(() => { L.pulse = 1; }, d * 700); } else L.to([L.cam.lon - 50, L.cam.lat * .3], L.VH * FAR, d, LEVELS.out);
+  L.dusk(0, 1, .4, d - .42); await wait(d); for (let i = 0; i < 20 && L.dark < 1; i++) await wait(.05); LEVELS.go(level);
 }
-// вернулись кнопкой «назад»: экран снова светлый
-addEventListener('pageshow', e => { if (e.persisted && !Planet.editing) Tone.open(); going = 0; Planet.dark = 0; Planet.moved = true; });
+const descend = () => leave('city');
+// прилетели с другой карты: продолжаем её движение
+function arrive() {
+  const L = Planet, c = L.cam, end = { ...c }, d = LEVELS.from === 'city' ? 2.1 : 2.6; L.deep = true;
+  if (LEVELS.from === 'city') { Object.assign(c, { lon: PLACES.ulr.p[0], lat: PLACES.ulr.p[1], R: L.maxR() * 1.7 }); L.pulse = 1; } else Object.assign(c, { lon: end.lon - 70, lat: 0, R: L.VH * FAR });
+  L.bound(); L.to([end.lon, end.lat], end.R, d, LEVELS.slow, LEVELS.from === 'city'); L.dusk(1, 0, .7);
+}
+// вернулись кнопкой «назад»: экран снова светлый, шар на месте
+addEventListener('pageshow', e => { if (!e.persisted) return; if (!Planet.editing) Tone.open(); going = 0; const L = Planet; L.fly = L.dim = null; L.deep = false; L.dark = 0; L.cam.R = L.home(); L.bound(); L.moved = true; });
 
 // Полный экран. Браузер разрешает его только в ответ на нажатие, а на iPhone не разрешает совсем, там значка нет
 const Full = {
@@ -39,5 +46,5 @@ function wire() {
 (async () => {
   await Files.load(); Planet.glass = new Glass(view); const lite = innerWidth <= 760 || Planet.glass.g.getParameter(Planet.glass.g.MAX_TEXTURE_SIZE) < 8192, raw = await bring(lite ? LIST.lite : LIST.planet, v => { $('bar').value = v; });
   await Promise.all(['500', '600'].map(w => document.fonts.load(w + ' 20px "Fira Sans Condensed"', 'ЫАa7')));
-  Planet.cv = document.createElement('canvas'); Planet.x = Planet.cv.getContext('2d'); Planet.m = new Marks(Planet.x); Planet.pts = new Map(); Planet.resize(); await Planet.open(raw, lite); Planet.walk(); wire(); if (window.PlanetEdit) PlanetEdit.start(); else Tone.open(); $('load').classList.add('off'); Planet.pulse = still ? 0 : 1; if (!Planet.editing) Planet.greet(); requestAnimationFrame(t => Loop.tick(t));
+  Planet.cv = document.createElement('canvas'); Planet.x = Planet.cv.getContext('2d'); Planet.m = new Marks(Planet.x); Planet.pts = new Map(); Planet.resize(); await Planet.open(raw, lite); Planet.walk(); wire(); if (window.PlanetEdit) PlanetEdit.start(); else Tone.open(); $('load').classList.add('off'); Planet.pulse = still ? 0 : 1; if (LEVELS.from && !Planet.editing) arrive(); if (!Planet.editing) Planet.greet(); requestAnimationFrame(t => Loop.tick(t));
 })().catch(e => { console.error(e); $('load').classList.remove('off'); $('loadText').textContent = String(e.message) === 'webgl2' ? 'Браузеру не хватает WebGL 2. Откройте страницу в свежем Chrome, Firefox или Safari' : 'Снимки не загрузились. Обновите страницу'; $('bar').remove(); });

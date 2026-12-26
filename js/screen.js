@@ -18,7 +18,8 @@ const lower = s => s[0].toLowerCase() + s.slice(1);
 return class Screen extends Component {
   // буквы нужны до первого кадра: на холсте их не подменить на ходу
   static fonts() { return Promise.all(['500', '600'].map(w => document.fonts.load(w + ' 20px "Fira Sans Condensed"', 'ЫАa7'))); }
-  constructor(p) { super(p); this.ui = []; this.spots = []; this.pics = {}; this.born = {}; this.scroll = 0; this.dirty = true; this.till = 0; this.popAt = 0; for (const k of ['pen', 'seek']) this.r[k] = e => { this[k] = e; if (e) { this.dirty = true; if (!matchMedia('(pointer:coarse)').matches) e.focus({ preventScroll: true }); } }; }
+  constructor(p) { super(p); addEventListener('pageshow', e => { if (!e.persisted || !this.e) return; this.flown = false; this.e.fade = 0; this.e.flight = null; this.e.cam = { ...this.e.cam, ...this.start(), p: 47, y: 0 }; this.e.need = true; });   // вернулись кнопкой «назад»
+    this.ui = []; this.spots = []; this.pics = {}; this.born = {}; this.scroll = 0; this.dirty = true; this.till = 0; this.popAt = 0; for (const k of ['pen', 'seek']) this.r[k] = e => { this[k] = e; if (e) { this.dirty = true; if (!matchMedia('(pointer:coarse)').matches) e.focus({ preventScroll: true }); } }; }
   get Map() { return Glass; }
   componentDidMount() {
     super.componentDidMount(); const seen = () => this.setState({}), key = e => { if (e.code !== 'KeyF' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || !Full.can) return; e.preventDefault(); Full.flip(this); };
@@ -51,7 +52,7 @@ return class Screen extends Component {
     const v = super.renderVals(), s = this.state, B = (k, t, go, on) => ({ k, t, go, on, see: () => { this.keyAt = k; this.dirty = true; this.e && (this.e.need = true); }, off: () => { this.keyAt = null; this.dirty = true; this.e && (this.e.need = true); } });
     if (v.comp && !(s.writing || s.ord[s.t][s.sel].k === 'own')) v.noteOff = true; v.writing = v.comp && !v.noteOff; v.told = s.say || (v.pub ? 'Ведущий разбирает приказы и публикует ход' : ''); this.v = v;
     v.order = v.cmd ? [...v.verbs.map((q, i) => B('verb' + i, q.b, q.go)), ...v.parts.map((q, i) => q.chip ? B('part' + i, q.t, q.act) : null), ...v.opts.map((q, i) => B('opt' + i, q.t, q.go, q.on)), ...this.dockWords().map(q => B(q.k, q.t, q.go))].filter(Boolean) : [];
-    v.main = [B('turn', this.turnWord(), () => this.turnGo()), B('news', 'Сводка', v.openSheet), B('find', 'Найти на карте', v.openFind), B('signs', 'Условные знаки', v.openLeg), B('sky', v.skyL, v.sky), ...(window.LIGHT ? [B('light', 'Свет города', () => LIGHT.flip())] : []), ...(Full.can ? [B('full', Full.on() ? 'Выйти из полного экрана' : 'На весь экран', () => Full.flip(this))] : []), ...(LEVELS.off() ? [] : LEVELS.list.filter(q => q[0] !== 'city').map(([k, t]) => B('level-' + k, t, () => LEVELS.go(k)))), ...v.scales.map((q, i) => B('scale' + i, 'Показать: ' + q.t, q.go, q.on)), B('zout', 'Дальше', v.zout), B('zin', 'Ближе', v.zin), B('flip', v.planT, v.flip)];
+    v.main = [B('turn', this.turnWord(), () => this.turnGo()), B('news', 'Сводка', v.openSheet), B('find', 'Найти на карте', v.openFind), B('signs', 'Условные знаки', v.openLeg), B('sky', v.skyL, v.sky), ...(window.LIGHT ? [B('light', 'Свет города', () => LIGHT.flip())] : []), ...(Full.can ? [B('full', Full.on() ? 'Выйти из полного экрана' : 'На весь экран', () => Full.flip(this))] : []), ...(LEVELS.off() ? [] : LEVELS.list.filter(q => q[0] !== 'city').map(([k, t]) => B('level-' + k, t, () => this.leave(k)))), ...v.scales.map((q, i) => B('scale' + i, 'Показать: ' + q.t, q.go, q.on)), B('zout', 'Дальше', v.zout), B('zin', 'Ближе', v.zin), B('flip', v.planT, v.flip)];
     v.turnList = v.turns.map(q => B('t' + q.n, q.lab, q.go)); v.colList = this.colActs(v).map(q => B(q.k, q.t, q.go)); v.cardList = this.cardActs(v).map(q => B(q.k, q.t, q.go));
     v.markList = [...v.units, ...v.foes, ...v.pois].map(q => B(q.id, q.lab, q.go)); return v;
   }
@@ -191,7 +192,17 @@ return class Screen extends Component {
   // галактика, планета, город: на всех трёх картах в одном месте
   levels() {
     if (LEVELS.off()) return; const small = this.small, size = small ? 14.5 : 16, gap = small ? 18 : 30, L = LEVELS.list.map(([k, t]) => [k, t.toUpperCase(), this.wide(t.toUpperCase(), size, 500, .9)]), y = small ? 108 : 122; let x = small ? this.inset : this.VW / 2 - (L.reduce((a, q) => a + q[2], 0) + gap * 2) / 2;
-    for (const [k, t, w] of L) { const on = k === 'city', hot = !on && this.btn('level-' + k, x - gap / 2, y - size - 10, x + w + gap / 2, y + 16, () => LEVELS.go(k), ''); this.say(t, x, y, size, { c: on || hot ? '#fff' : TXT.ink, a: on || hot ? 1 : .8, sp: .9 }); if (on) { this.g.fillStyle = '#fff'; this.g.fillRect(x, y + 7, w - 1, 2); } x += w + gap; }
+    for (const [k, t, w] of L) { const on = k === 'city', hot = !on && this.btn('level-' + k, x - gap / 2, y - size - 10, x + w + gap / 2, y + 16, () => this.leave(k), ''); this.say(t, x, y, size, { c: on || hot ? '#fff' : TXT.ink, a: on || hot ? 1 : .8, sp: .9 }); if (on) { this.g.fillStyle = '#fff'; this.g.fillRect(x, y + 7, w - 1, 2); } x += w + gap; }
+  }
+  // прилёт сверху и отлёт вверх: темнота и рябь ложатся на само движение
+  arrive() {
+    if (!LEVELS.from || !this.e.gl) return super.arrive(); const E = this.e, s = this.start(); E.fade = 1; E.cam = { x: s.x, z: s.z, d: 70, p: 86, y: 0 }; E.fly({ ...s, p: 47 }, 2700, LEVELS.slow); E.jolt(1); this.dim(1, 0, 700);
+    document.documentElement.classList.remove('way');
+  }
+  dim(a, b, ms) { const E = this.e; return LEVELS.run(ms, t => { E.fade = a + (b - a) * t; E.need = true; }); }
+  async leave(k) {
+    const E = this.e; if (this.flown) return; if (LEVELS.calm() || !E.gl) return LEVELS.go(k); this.flown = true; this.setState({ pop: null, sheet: false, find: false, leg: false }); if (window.LIGHT && LIGHT.box && !LIGHT.box.hidden) LIGHT.flip();
+    E.fly({ p: 86 }, 1450, LEVELS.out); E.flight.b.d = 70; setTimeout(() => E.jolt(1), 1000); await new Promise(ok => setTimeout(ok, 880)); await this.dim(0, 1, 560); LEVELS.go(k);
   }
   tools() {
     const v = this.v, small = this.small, st = small ? 42 : 46, right = this.VW - this.inset - (small ? 12 : 0); let y = small ? 42 : 78, x = right, n = 0; const col = v.sheet || v.find || v.leg;

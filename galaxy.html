@@ -5,6 +5,7 @@
 <title>Галактика · Delocesti</title>
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="css/fonts.css">
+<script src="js/levels.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 /* Нижний слой галактики: один космос. Системы, пути и владения лягут сверху отдельным слоем. Числа и цвета в data/galaxy.json */
@@ -21,12 +22,17 @@ nav{position:fixed;right:12px;bottom:8px;display:flex}
 button{width:44px;height:44px;padding:0;border:0;background:none;color:#a3b5b8;cursor:pointer;opacity:.7}
 button:hover,button:focus-visible{opacity:1;color:#dbe8e8}button:focus-visible{outline:1px solid #78aaa8;outline-offset:-6px}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.4;filter:drop-shadow(0 0 3px #03070c)}
+#veil,#sun{position:fixed;inset:0;pointer-events:none;opacity:0;background:#04060a}
+html.way #veil{opacity:1}
+#sun{inset:0 auto auto 0;width:200px;height:200px;margin:-100px;background:radial-gradient(closest-side,#fff 0 7%,#ffe6c4 12%,rgba(255,196,140,.42) 24%,rgba(196,160,255,.14) 52%,transparent);mix-blend-mode:screen}
+html.way #hint{animation:late .4s 1.6s both}@keyframes late{from{opacity:0}}
 body.flat{background:#07070d url(photos/galaxy.jpg) center/cover}body.flat #view,body.flat nav:not(#levels){display:none}
 @media(prefers-reduced-motion:reduce){p{transition:none}}
 </style>
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="Карта галактики. Стрелки двигают, плюс и минус меняют масштаб, стрелки с Shift поворачивают, ноль возвращает общий вид."></canvas>
+<div id="veil"></div><div id="sun"></div>
 <nav id="levels" data-here="galaxy" aria-label="Уровни карты"></nav>
 <p id="hint" role="status">Собираю галактику…</p>
 <p id="stat" hidden></p>
@@ -34,22 +40,22 @@ body.flat{background:#07070d url(photos/galaxy.jpg) center/cover}body.flat #view
 <button id="home" title="Вся галактика (0)" aria-label="Показать всю галактику"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M12 5.5c5 0 7.5 3 7.5 6.5M12 18.5c-5 0-7.5-3-7.5-6.5M5.5 7.5C7 5.500 9.500 3.500 13 3.500M18.500 16.500c-1.500 2-4 4-7.500 4"/></svg></button>
 <button id="full" title="На весь экран" aria-label="На весь экран" hidden><svg viewBox="0 0 24 24"><path d="M9 5H5v4M15 5h4v4M9 19H5v-4M15 19h4v-4"/></svg></button>
 </nav>
-<script src="js/levels.js"></script>
 <script src="js/galaxy/shaders.js"></script>
 <script src="js/galaxy/stars.js"></script>
 <script src="js/galaxy/galaxy.js"></script>
 <script src="js/galaxy/controls.js"></script>
+<script src="js/galaxy/travel.js"></script>
 <script>
 {
   const $ = id => document.getElementById(id), view = $('view'), hint = $('hint'), touch = matchMedia('(pointer: coarse)').matches;
-  const flat = e => { console.error(e); document.body.classList.add('flat'); hint.className = ''; hint.textContent = 'Браузер не дал доступ к видеокарте, поэтому здесь неподвижная картинка.'; };
+  const flat = e => { console.error(e); document.documentElement.classList.remove('way'); document.body.classList.add('flat'); hint.className = ''; hint.textContent = 'Браузер не дал доступ к видеокарте, поэтому здесь неподвижная картинка.'; };
   fetch('data/galaxy.json').then(r => r.json()).then(d => Galaxy.init(view, d)).then(() => {
     hint.textContent = touch ? 'Двигайте одним пальцем, двумя приближайте и поворачивайте' : 'Колесо приближает, левая кнопка двигает, правая поворачивает';
     let gone = 0; const c = controls(view, () => { if (!gone) gone = setTimeout(() => hint.className = 'off', 1600); });
     // клавиша P: сколько кадров выходит и сколько времени тратит видеокарта
     let last = 0; Galaxy.watch = s => { const t = performance.now(); if ($('stat').hidden || t - last < 250) return; last = t; const i = Galaxy.info; $('stat').textContent = `${Math.round(1000 / s.gap)} кадров в секунду, худший кадр ${Math.round(s.worst)} мс, видеокарта ${s.ms ? s.ms.toFixed(1) + ' мс' : 'не сообщает'}, экран ${i.W}×${i.H}, клетка ${i.k}, проб ${i.steps}, звёзд ${i.stars}. ${Galaxy.card()}`; };
     addEventListener('keydown', e => { if (e.code === 'KeyP' && !e.ctrlKey && !e.metaKey) { $('stat').hidden = !$('stat').hidden; Galaxy.wake(); } });
-    $('home').onclick = c.back; document.body.dataset.ready = 1;
+    $('home').onclick = c.back; Travel.start(); document.body.dataset.ready = 1;
   }).catch(flat);
   view.addEventListener('webglcontextlost', e => { e.preventDefault(); hint.className = ''; hint.textContent = 'Видеокарта прервала работу. Обновите страницу.'; });
   if (document.fullscreenEnabled) { $('full').hidden = false; $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); }

@@ -317,7 +317,8 @@ class Relief {
   pick(sx, sy) { const r = this.ray(sx, sy), E = this.eye; if (r[1] > -.02) return null; if (this.flat) return this.plane(sx, sy); let a = (2.3 - E[1]) / r[1]; const e = (0 - E[1]) / r[1]; if (a < 0) a = 0; const n = 110; let p = a; for (let i = 1; i <= n; i++) { const t = a + (e - a) * i / n, x = E[0] + r[0] * t, z = E[2] + r[2] * t; if (E[1] + r[1] * t <= this.h(x, z)) { let lo = p, hi = t; for (let k = 0; k < 8; k++) { const m = (lo + hi) / 2; if (E[1] + r[1] * m <= this.h(E[0] + r[0] * m, E[2] + r[2] * m)) hi = m; else lo = m; } return [E[0] + r[0] * hi, E[2] + r[2] * hi]; } p = t; } return [E[0] + r[0] * e, E[2] + r[2] * e]; }
   dmin(x, z) { return inTile(x, z, -.4) ? 2 : 1.7; }
   fit() { const c = this.cam; c.x = clamp(c.x, 1, KM.W - 1); c.z = clamp(c.z, 1, KM.H - 1); c.d = clamp(c.d, this.dmin(c.x, c.z), 40); c.p = this.flat ? 90 : clamp(c.p, 28, 90); this.need = true; }
-  fly(to, ms = 1100) { const a = { ...this.cam }; const b = { ...a, ...to }; b.d = clamp(b.d, this.dmin(b.x, b.z), 40); if (this.flat) { b.p = 90; b.y = 0; } b.x = clamp(b.x, 1, KM.W - 1); b.z = clamp(b.z, 1, KM.H - 1); while (b.y - a.y > Math.PI) a.y += 2 * Math.PI; while (a.y - b.y > Math.PI) a.y -= 2 * Math.PI; if (calm()) { this.cam = b; this.fit(); this.mats(); this.onView(); return; } this.flight = { a, b, t: performance.now(), ms }; this.need = true; }
+  // how: как разгоняться, по умолчанию плавно с двух сторон
+  fly(to, ms = 1100, how) { const a = { ...this.cam }; const b = { ...a, ...to }; b.d = clamp(b.d, this.dmin(b.x, b.z), 40); if (this.flat) { b.p = 90; b.y = 0; } b.x = clamp(b.x, 1, KM.W - 1); b.z = clamp(b.z, 1, KM.H - 1); while (b.y - a.y > Math.PI) a.y += 2 * Math.PI; while (a.y - b.y > Math.PI) a.y -= 2 * Math.PI; if (calm()) { this.cam = b; this.fit(); this.mats(); this.onView(); return; } this.flight = { a, b, t: performance.now(), ms, how }; this.need = true; }
   // keeps the point clear of the dock at the bottom
   look(x, z, d) { const c = this.cam, dd = d ?? Math.min(c.d, 15), s = dd * .075; this.fly({ x: x + Math.sin(c.y) * s, z: z + Math.cos(c.y) * s, d: dd }); }
   zoom(k, sx = this.w / 2, sy = this.vh / 2) { this.flight = null; const y = this.ty || 0, a = this.plane(sx, sy, y); this.cam.d = clamp(this.cam.d * k, this.dmin(this.cam.x, this.cam.z), 40); this.mats(); const b = this.plane(sx, sy, y); if (a && b) { this.cam.x += a[0] - b[0]; this.cam.z += a[1] - b[1]; } this.fit(); this.onView(); }
@@ -335,7 +336,7 @@ class Relief {
   }
   loop(now) {
     this.raf = requestAnimationFrame(this.loop); if (this.paused) return; const c = this.cam; let busy = this.need || this.ptr.size;
-    if (this.flight) { const f = this.flight, t = clamp((now - f.t) / f.ms, 0, 1), e = ease(t); for (const k of ['x', 'z', 'p', 'y']) c[k] = mix(f.a[k], f.b[k], e); c.d = Math.exp(mix(Math.log(f.a.d), Math.log(f.b.d), e)); if (t >= 1) { this.flight = null; } this.mats(); this.onView(); busy = true; }
+    if (this.flight) { const f = this.flight, t = clamp((now - f.t) / f.ms, 0, 1), e = (f.how || ease)(t); for (const k of ['x', 'z', 'p', 'y']) c[k] = mix(f.a[k], f.b[k], e); c.d = Math.exp(mix(Math.log(f.a.d), Math.log(f.b.d), e)); if (t >= 1) { this.flight = null; } this.mats(); this.onView(); busy = true; }
     if (this.seeT) { const s = this.seeT, t = clamp((now - s.t) / s.d, 0, 1); this.seeMix = mix(s.a, s.b, ease(t)); if (t >= 1) this.seeT = null; busy = true; }
     if (Math.abs(this.dim - this.dimTo) > .01) { this.dim = calm() ? this.dimTo : mix(this.dim, this.dimTo, .12); busy = true; } else this.dim = this.dimTo;
     for (const k in this.moves) { busy = true; if (now - this.moves[k].t > this.moves[k].d) delete this.moves[k]; }

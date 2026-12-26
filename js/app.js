@@ -30,18 +30,20 @@ class Component extends View {
       c.width = 640; c.height = 400; x.drawImage(aux, 0, 0, 640, 400); const cd = x.getImageData(0, 0, 640, 400).data, cost = new Float32Array(640 * 400); for (let i = 0; i < cost.length; i++) { const v = cd[i * 4 + 2]; cost[i] = v > 228 ? 1000 : 1 + (v / 200) ** 2 * 16; }
       if (!TOWN.map.size) { TOWN.ds = town.ds; town.hx.forEach(([q, r, d, n]) => TOWN.map.set(q + ',' + r, { q, r, d, n, m: HC.mid(q, r) })); DATA.districts = town.ds.filter(([n]) => !['Нить', 'Аэродром', 'Стадион', 'Арсенал'].includes(n)).map(([n, a, b]) => [n, n === 'Порт' ? 2.7 : a, n === 'Порт' ? 9.35 : b, 'c3', 0, 12.5, 'в район ' + n, 'в районе ' + n, true]); DATA.names(); }
       this.world = world; this.town = town; this.e = new (this.Map || Relief)({ host: this.host, base: this.base, over: this.over, color, hgt, world, cityT, aux, town, cost, ground, theme: this.state.theme, cityN: dark, onTheme: () => this.setState({ shift: false }), onTap: (a, b) => this.tap(a, b), onHover: h => this.hovered(h), onView: () => this.viewed(), onBack: () => { this.vk = null; this.sync(); } });
+      if (LEVELS.from) this.e.fade = 1;   // прилёт начнётся из темноты
       MATERIALS.forEach((n, i) => this.pic(i).then(b => { if (!this.dead) this.e.ground.setPic(i, b); }).catch(e => console.error('Нет рисунка ' + n, e)));
       this.boxes = []; for (let i = 0; i < world.b.length; i += 7) { const b = world.b.slice(i, i + 7); this.boxes.push(b); if (b[4] > .1) this.boxes.push([b[0], b[1], b[2] * .62, b[3] * .62, b[4] * 1.45, b[5], 1]); }
       this.works = []; for (let i = 0; i < world.works.length; i += 7) this.works.push(world.works.slice(i, i + 7));
       if (window.LIGHT) LIGHT.start(this.e);
       if (window.CITY) await CITY.into(this.e).catch(e => console.error('Новый город не загрузился', e));
-      if (dark && !this.e.gl) this.e.setNight(dark); this.nightIn = dark ? Promise.resolve() : new Promise(ok => setTimeout(ok, 1600)).then(() => bm(ASSET.night, small)).then(b => { if (!this.dead) this.e.setNight(b); }); this.nightIn.catch(e => console.error('Ночь не загрузилась', e)); this.setState({ ready: true, scale: 1, plan: !this.e.gl }); this.viewed(); this.hovered(null); this.e.fly({ ...this.start(), p: 47 }, 2600);
+      if (dark && !this.e.gl) this.e.setNight(dark); this.nightIn = dark ? Promise.resolve() : new Promise(ok => setTimeout(ok, 1600)).then(() => bm(ASSET.night, small)).then(b => { if (!this.dead) this.e.setNight(b); }); this.nightIn.catch(e => console.error('Ночь не загрузилась', e)); this.setState({ ready: true, scale: 1, plan: !this.e.gl }); this.viewed(); this.hovered(null); this.arrive();
     } catch (e) { console.error('Карта не загрузилась', e); if (!this.dead) this.setState({ err: true }); }
   }
   // рисунок земли: из папки или только что выбранный в редакторе
   async pic(i) { const u = DATA.picture(i), r = await fetch(u); if (!r.ok) throw new Error(u.slice(0, 60) + ' ' + r.status); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }
   // редактор поменял данные: собрать партию заново, оставив вид и выбор
   redata() { const s = this.state; this.fresh(); this.vk = null; if (this.gk && this.e) this.e.setTown(); this.gk = null; if (this.wc) this.wc.clear(); if (this.e) { this.e.look0(); this.e.ownK = null; } this.setState({ ord: {}, sel: null, pop: POI[s.pop] || FOE[s.pop] ? s.pop : null }); }
+  arrive() { this.e.fly({ ...this.start(), p: 47 }, 2600); }
   start() { return this.e && this.e.w < 820 ? { x: 6.9, z: 11.7, d: 20 } : { x: 8.6, z: 11.6, d: 21.5 }; }
   // who holds the city, turn by turn
   held(t) { const W = this.W; if (W.city[t]) return W.city[t]; if (!TOWN.map.size) return new Map(); const M = new Map(); TOWN.map.forEach((h, k) => { const w = (Math.abs(Math.sin(h.q * 12.9 + h.r * 78.2)) - .5) * .22; for (const l of LANDINGS) { const R = l.R[t] || 0; if (!R) continue; const d = Math.hypot((h.m[0] - l.x) * l.kx, (h.m[1] - l.z) * l.kz) + w; if (d < R) M.set(k, 2); else if (d < R + .24 && !M.has(k)) M.set(k, 3); } }); return W.city[t] = M; }
