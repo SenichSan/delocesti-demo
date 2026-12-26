@@ -27,6 +27,9 @@ const LEVELS = {
     planet: ['map/planet/surf.webp', 'map/planet/net.webp', 'map/planet/info.jpg', 'map/planet/prov.png'],
     city: ['map/city-day.webp', 'map/new-city.json', 'map/new-ground.webp', 'map/new-parks.webp', 'map/city-layers.png', 'map/city.json', 'map/world.json', 'map/terrain-height.png', 'map/terrain-color.webp', 'map/ground-cover.webp', 'map/ground-light.webp', 'map/city-ground.webp']
   },
-  warm() { if (this.off() || innerWidth <= 760 || navigator.connection?.saveData) return; for (const k of this.here === 'planet' ? ['galaxy', 'city'] : ['planet']) for (const u of this.heavy[k]) document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href: u })); }
+  async warm() {
+    if (this.off() || innerWidth <= 760 || navigator.connection?.saveData) return;   // по одному файлу и с низкой важностью, чтобы не мешать самой карте
+    for (const k of this.here === 'planet' ? ['galaxy', 'city'] : ['planet']) for (const u of this.heavy[k]) try { await (await fetch(u, { priority: 'low' })).blob(); } catch (e) { return; }
+  }
 };
-LEVELS.came(); addEventListener('DOMContentLoaded', () => LEVELS.links()); addEventListener('load', () => setTimeout(() => LEVELS.warm(), 5000));
+LEVELS.came(); addEventListener('DOMContentLoaded', () => LEVELS.links()); addEventListener('load', () => setTimeout(() => LEVELS.warm(), 2500));
