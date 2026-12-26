@@ -33,6 +33,8 @@ class Component extends View {
       MATERIALS.forEach((n, i) => this.pic(i).then(b => { if (!this.dead) this.e.ground.setPic(i, b); }).catch(e => console.error('Нет рисунка ' + n, e)));
       this.boxes = []; for (let i = 0; i < world.b.length; i += 7) { const b = world.b.slice(i, i + 7); this.boxes.push(b); if (b[4] > .1) this.boxes.push([b[0], b[1], b[2] * .62, b[3] * .62, b[4] * 1.45, b[5], 1]); }
       this.works = []; for (let i = 0; i < world.works.length; i += 7) this.works.push(world.works.slice(i, i + 7));
+      if (window.LIGHT) LIGHT.start(this.e);
+      if (window.CITY) await CITY.into(this.e).catch(e => console.error('Новый город не загрузился', e));
       if (dark && !this.e.gl) this.e.setNight(dark); this.nightIn = dark ? Promise.resolve() : new Promise(ok => setTimeout(ok, 1600)).then(() => bm(ASSET.night, small)).then(b => { if (!this.dead) this.e.setNight(b); }); this.nightIn.catch(e => console.error('Ночь не загрузилась', e)); this.setState({ ready: true, scale: 1, plan: !this.e.gl }); this.viewed(); this.hovered(null); this.e.fly({ ...this.start(), p: 47 }, 2600);
     } catch (e) { console.error('Карта не загрузилась', e); if (!this.dead) this.setState({ err: true }); }
   }

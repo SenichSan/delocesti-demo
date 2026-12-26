@@ -30,8 +30,10 @@
  },
  "sky": {
   "day": {"name":"День над городом","haze":"#1c1e28","fog":0.86,"cloud":"#5d5e6c","cloudShade":"#15171f","clouds":1,"mute":1,"tintOwn":0,"tintFoe":0.3,"tintFight":0.2,"change":2.8},
-  "night": {"name":"Ночь над городом","haze":"#070b11","fog":0.94,"cloud":"#141d27","cloudShade":"#070b10","clouds":0.62,"streetOwn":"#7eb8f9","streetFoe":"#ff4a52","streetIdle":"#8cb3cc","street":1,"warm":"#ffbf6b","cool":"#dbf0ff","windows":1,"windowLight":1,"carFront":"#ffe6b3","carBack":"#ff2b1a","traffic":1,"air":"#40ffc7","beacon":"#ff291f","fire":"#ff8533","flash":"#ffbd75","war":1,"frontDark":1.25,"mute":1,"unknown":"#030507","land":"#17242b","sea":"#030f1d","shore":"#083761","wall":"#1a262f"},
-  "planet": {"name":"Планета","low":"#07080e","mid":"#25232e","high":"#a19199","lamp":"#bdb0e0","lamps":1,"air":"#99bd45","tint":0.15}
+  "night": {"name":"Ночь над городом","haze":"#070b11","fog":0.94,"cloud":"#141d27","cloudShade":"#070b10","clouds":0.62,"streetOwn":"#7eb8f9","streetFoe":"#ff4a52","streetIdle":"#8cb3cc","street":1,"warm":"#ffbf6b","carFront":"#ffe6b3","carBack":"#ff2b1a","traffic":1,"air":"#40ffc7","beacon":"#ff291f","fire":"#ff8533","flash":"#ffbd75","war":0.7,"frontDark":1.25,"mute":1,"unknown":"#030507","land":"#17242b","sea":"#030f1d","shore":"#083761"},
+  "planet": {"name":"Планета","low":"#07080e","mid":"#25232e","high":"#a19199","lamp":"#bdb0e0","lamps":1,"air":"#99bd45","tint":0.15},
+  "light": {"name":"Свет города","side":0.36,"signs":1,"boards":1,"lamps":0.58,"windows":0.58,"dark":0},
+  "war": {"name":"Жизнь у фронта","heat":0.33,"depth":1.7,"outage":1,"gunfire":0.6,"tracers":0.6,"fires":0.8,"smoke":0.8,"tracer":"#ffdca8","smokeDay":"#2a292e","smokeNight":"#2b333d"}
  },
  "glass": {
   "city": {"name":"Стекло города","bend":1,"edge":0.8,"glow":0.85,"lines":0.7,"grain":0.7,"shade":0.75,"step":68,"grid":"#2e858f","net":0.4,"nightNet":0.85,"dayLight":0,"nightLight":0.55},

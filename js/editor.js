@@ -72,10 +72,10 @@ const Editor = (() => {
       const A = this.app; if (!A || !A.e) return; const id = this.play ? null : this.mark(this.sel), s = !this.play && this.sample(); A.bare = !this.play && !/^style\/screen\//.test(this.sel || '');
       A.sample = s && s.shapes || null; A.focus = id || (s && s.focus ? UNITS[0] && UNITS[0].id : null); A.sync(); A.dirty = true; if (this.P) this.P.mark(this.sel);
     },
-    sample() { if (!this.sel) return null; const [g, k] = split(this.sel), S = SCHEMA.samples; if (g === 'materials/land') { const [x, z, d, p, y] = S.land[k]; return { cam: { x, z, d, p, y } }; } return g === 'style/lines' ? S[k] : { 'style/marks': S.marks, 'style/sides': S.marks, 'style/sky': S.sky, 'style/glass': S.glass }[g]; },
+    sample() { if (!this.sel) return null; const [g, k] = split(this.sel), S = SCHEMA.samples; if (g === 'materials/land') { const [x, z, d, p, y] = S.land[k]; return { cam: { x, z, d, p, y } }; } return g === 'style/lines' ? S[k] : { 'style/marks': S.marks, 'style/sides': S.marks, 'style/sky': S[k] || S.sky, 'style/glass': S.glass }[g]; },
     visit() {
       if (!this.sel) return; const v = home(this.sel); if (v) this.setView(v); if (this.view === 'planet') { if (this.P) { this.P.mark(this.sel); /^style\//.test(this.sel) ? this.P.whole() : this.P.look(); } return; } const A = this.app, E = A && A.e; if (!E) return;
-      if (/^style\/sky\/(day|night)$/.test(this.sel) && A.state.theme !== split(this.sel)[1]) A.sky(); if (split(this.sel)[0] === 'materials/land' && A.state.theme !== 'day') A.sky(); const s = this.sample(); if (s) { E.fly({ ...s.cam, p: E.flat ? 90 : s.cam.p }, 900); return; }
+      const th = { day: 'day', night: 'night', light: 'night', war: 'night' }[split(this.sel)[1]]; if (split(this.sel)[0] === 'style/sky' && th && A.state.theme !== th) A.sky(); if (split(this.sel)[0] === 'materials/land' && A.state.theme !== 'day') A.sky(); const s = this.sample(); if (s) { E.fly({ ...s.cam, p: E.flat ? 90 : s.cam.p }, 900); return; }
       if (!this.mark(this.sel)) return; const p = this.spot(this.sel), g = E.gp(...p), c = E.cam; const [grp, k] = split(this.sel), far = grp === 'world/places' ? F().style.marks.place.from : grp === 'world/labels' ? Store.get(this.sel).max : 99, near = grp === 'world/labels' ? Store.get(this.sel).min : 0;
       if (c.d > far || c.d < near || !g || g[0] < 60 || g[1] < 80 || g[0] > E.w - 60 || g[1] > E.vh - 60) E.look(p[0], p[1], clamp(Math.min(c.d, 11), near + .5, Math.max(far - 1, near + .6)));
     },
@@ -89,7 +89,7 @@ const Editor = (() => {
       DATA.use(); if (this.sel && !this.exists(this.sel)) { this.sel = null; full = true; } if (full) this.props(); this.paints.forEach(f => f()); this.tree(); this.count();
       if (this.P && this.view === 'planet') this.toPlanet(); const A = this.app; if (!A || !A.e) return; const G = A.e.ground, V = DATA.land();
       for (const k in V) if (G.val[k] !== V[k]) G.set(k, V[k]); MATERIALS.forEach((n, i) => { const f = F().materials.pictures[n].file; if (this.shown[n] === f) return; this.shown[n] = f; A.pic(i).then(b => G.setPic(i, b)).catch(e => { console.error(e); Store.say('Рисунок не открылся'); }); });
-      A.e.look0(); A.dirty = true; A.e.need = true; if (paths && paths.every(p => /^(style|materials|planet)\//.test(p) || p.startsWith('rules/planet/'))) { A.forceUpdate(); return; }
+      A.e.look0(); if (paths && paths.some(p => /^style\/sky\/(war\/depth|war\/outage|night\/frontDark)$/.test(p))) A.vk = A.e.ownK = null; A.dirty = true; A.e.need = true; if (paths && paths.every(p => /^(style|materials|planet)\//.test(p) || p.startsWith('rules/planet/'))) { if (!A.vk) A.sync(); A.forceUpdate(); return; }
       clearTimeout(this.lt); A.fresh(); A.wc && A.wc.clear(); A.forceUpdate(() => this.focus()); this.lt = setTimeout(() => { A.redata(); this.focus(); }, 320);
     },
     exists(id) { const [g, k] = split(id); return !!(GROUP[g] && GROUP[g].all()[k]); },
