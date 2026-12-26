@@ -14,8 +14,15 @@ html,body{margin:0;height:100%;background:#07070d;overflow:hidden;color:#a3b5b8;
 #view:active{cursor:grabbing}
 p{position:fixed;left:22px;bottom:18px;margin:0;pointer-events:none;transition:opacity .9s;text-shadow:0 0 6px #03070c;max-width:calc(100% - 150px)}
 p.off{opacity:0}
-#stat{top:14px;bottom:auto;color:#dbe8e8}
+#hint{bottom:54px}
+#stat{top:64px;bottom:auto;color:#dbe8e8}
 nav{position:fixed;right:12px;bottom:8px;display:flex}
+#life{left:22px;right:auto;bottom:8px;align-items:center;gap:4px 18px;flex-wrap:wrap;max-width:calc(100% - 140px);text-shadow:0 0 6px #03070c}
+#life button{width:auto;height:40px;font:inherit;opacity:.75}
+#life button[aria-pressed=true]{opacity:1;color:#dbe8e8;text-decoration:underline;text-decoration-color:#78aaa8;text-underline-offset:6px}
+#life label{display:flex;align-items:center;gap:10px}
+#life input{width:130px;height:40px;margin:0;accent-color:#8fb6b8;cursor:pointer}
+@media(max-width:760px){#life{gap:0 16px;max-width:calc(100% - 40px)}#life input{height:34px}#hint{bottom:96px}}
 #levels{inset:22px 0 auto;justify-content:center;gap:6px;font-size:16px;letter-spacing:.055em;text-transform:uppercase;text-shadow:0 0 6px #03070c;pointer-events:none}
 #levels>*{padding:10px 11px;color:#dbe8e8;opacity:.85;text-decoration:none;pointer-events:auto}#levels a:hover,#levels a:focus-visible{color:#fff;opacity:1}#levels a:focus-visible{outline:1px solid #78aaa8}
 #levels span{color:#fff;opacity:1;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px;pointer-events:none}
@@ -36,26 +43,34 @@ body.flat{background:#07070d url(photos/galaxy.jpg) center/cover}body.flat #view
 <nav id="levels" data-here="galaxy" aria-label="Уровни карты"></nav>
 <p id="hint" role="status">Собираю галактику…</p>
 <p id="stat" hidden></p>
+<nav id="life" aria-label="Движение галактики"><button data-m="off">Стоит</button><button data-m="stars">Плывут звёзды</button><button data-m="spin">Вращается вся</button><label>Скорость <input id="speed" type="range" min="0.2" max="4" step="0.1" value="1"></label></nav>
 <nav>
 <button id="home" title="Вся галактика (0)" aria-label="Показать всю галактику"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M12 5.5c5 0 7.5 3 7.5 6.5M12 18.5c-5 0-7.5-3-7.5-6.5M5.5 7.5C7 5.500 9.500 3.500 13 3.500M18.500 16.500c-1.500 2-4 4-7.500 4"/></svg></button>
 <button id="full" title="На весь экран" aria-label="На весь экран" hidden><svg viewBox="0 0 24 24"><path d="M9 5H5v4M15 5h4v4M9 19H5v-4M15 19h4v-4"/></svg></button>
 </nav>
-<script src="js/galaxy/shaders.js?v=ca8190e8"></script>
-<script src="js/galaxy/stars.js?v=f7729967"></script>
-<script src="js/galaxy/galaxy.js?v=6a6d2ec6"></script>
+<script src="js/galaxy/shaders.js?v=52a261e7"></script>
+<script src="js/galaxy/stars.js?v=ba7656d4"></script>
+<script src="js/galaxy/galaxy.js?v=b2b5725d"></script>
 <script src="js/galaxy/controls.js?v=377b28f8"></script>
-<script src="js/galaxy/travel.js?v=59e3fca1"></script>
+<script src="js/galaxy/travel.js?v=175374b4"></script>
 <script>
 {
   const $ = id => document.getElementById(id), view = $('view'), hint = $('hint'), touch = matchMedia('(pointer: coarse)').matches;
+  // вид движения и скорость помнит этот браузер, начальные лежат в data/galaxy.json, life
+  const life = () => {
+    const L = Galaxy.life, KEEP = 'delocesti-galaxy-life', all = [...document.querySelectorAll('#life button')]; let was = {}; try { was = JSON.parse(localStorage.getItem(KEEP)) || {}; } catch (e) { /* нечего вспоминать */ }
+    const show = () => { for (const b of all) b.setAttribute('aria-pressed', b.dataset.m === L.mode); $('speed').value = L.speed; Galaxy.wake(); }, put = () => { show(); try { localStorage.setItem(KEEP, JSON.stringify({ mode: L.mode, speed: L.speed })); } catch (e) { /* просто не запомнится */ } };
+    if (['off', 'stars', 'spin'].includes(was.mode)) L.mode = was.mode; else if (matchMedia('(prefers-reduced-motion: reduce)').matches) L.mode = 'off'; if (was.speed > 0) L.speed = Math.min(4, +was.speed); show();
+    for (const b of all) b.onclick = () => { L.mode = b.dataset.m; put(); }; $('speed').oninput = e => { L.speed = +e.target.value; put(); };
+  };
   const flat = e => { console.error(e); document.documentElement.classList.remove('way'); document.body.classList.add('flat'); hint.className = ''; hint.textContent = 'Браузер не дал доступ к видеокарте, поэтому здесь неподвижная картинка.'; };
   fetch('data/galaxy.json', { cache: 'no-cache' }).then(r => r.json()).then(d => Galaxy.init(view, d)).then(() => {
     hint.textContent = touch ? 'Двигайте одним пальцем, двумя приближайте и поворачивайте' : 'Колесо приближает, левая кнопка двигает, правая поворачивает';
     let gone = 0; const c = controls(view, () => { if (!gone) gone = setTimeout(() => hint.className = 'off', 1600); });
     // клавиша P: сколько кадров выходит и сколько времени тратит видеокарта
-    let last = 0; Galaxy.watch = s => { const t = performance.now(); if ($('stat').hidden || t - last < 250) return; last = t; const i = Galaxy.info; $('stat').textContent = `${Math.round(1000 / s.gap)} кадров в секунду, худший кадр ${Math.round(s.worst)} мс, видеокарта ${s.ms ? s.ms.toFixed(1) + ' мс' : 'не сообщает'}, экран ${i.W}×${i.H}, клетка ${i.k}, проб ${i.steps}, звёзд ${i.stars}. ${Galaxy.card()}`; };
+    let last = 0; Galaxy.watch = s => { const t = performance.now(); if ($('stat').hidden || t - last < 250) return; last = t; const i = Galaxy.info; $('stat').textContent = `${s.calm ? 'Движется только галактика: 30 кадров в секунду' : Math.round(1000 / s.gap) + ' кадров в секунду'}, худший кадр ${Math.round(s.worst)} мс, видеокарта ${s.ms ? s.ms.toFixed(1) + ' мс' : 'не сообщает'}, экран ${i.W}×${i.H}, клетка ${i.k}, проб ${i.steps}, звёзд ${i.stars}. ${Galaxy.card()}`; };
     addEventListener('keydown', e => { if (e.code === 'KeyP' && !e.ctrlKey && !e.metaKey) { $('stat').hidden = !$('stat').hidden; Galaxy.wake(); } });
-    $('home').onclick = c.back; Travel.start(); document.body.dataset.ready = 1;
+    $('home').onclick = c.back; life(); Travel.start(); document.body.dataset.ready = 1;
   }).catch(flat);
   view.addEventListener('webglcontextlost', e => { e.preventDefault(); hint.className = ''; hint.textContent = 'Видеокарта прервала работу. Обновите страницу.'; });
   if (document.fullscreenEnabled) { $('full').hidden = false; $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); }

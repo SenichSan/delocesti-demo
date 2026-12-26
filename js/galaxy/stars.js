@@ -5,12 +5,12 @@ function makeStars(G, map) {
   const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(6.2831853 * rnd());
   const sat = x => x < 0 ? 0 : x > 1 ? 1 : x, ss = (a, b, x) => { x = sat((x - a) / (b - a)); return x * x * (3 - 2 * x); };
   const Y = G.color.starYoung, O = G.color.starOld, rad = Math.PI / 180, ang = (a, r) => a.phase * rad + Math.log(r / .16) / Math.tan(a.pitch * rad);
-  const buf = max => { const f = new Float32Array(max * 6); let n = 0; return { put(x, y, z, k, b, r) { if (n >= max) return; const i = n++ * 6; f[i] = x; f[i + 1] = y; f[i + 2] = z; f[i + 3] = k; f[i + 4] = b; f[i + 5] = r; }, pack(M) {
+  const buf = max => { const f = new Float32Array(max * 7); let n = 0; return { put(x, y, z, k, b, r, stay = 0) { if (n >= max) return; const i = n++ * 7; f[i] = x; f[i + 1] = y; f[i + 2] = z; f[i + 3] = k; f[i + 4] = b; f[i + 5] = r; f[i + 6] = stay; }, pack(M) {
     // M×M клеток, последняя группа: всё, что висит высоко над диском
     const id = new Uint16Array(n), size = new Uint32Array(M * M + 2), at = q => Math.min(M - 1, Math.max(0, (q / 2.8 + .5) * M | 0));
-    for (let i = 0; i < n; i++) { const o = i * 6, c = M > 1 && Math.abs(f[o + 1]) < .11 ? at(f[o + 2]) * M + at(f[o]) : M * M; id[i] = c; size[c + 1]++; }
+    for (let i = 0; i < n; i++) { const o = i * 7, c = M > 1 && Math.abs(f[o + 1]) < .11 ? at(f[o + 2]) * M + at(f[o]) : M * M; id[i] = c; size[c + 1]++; }
     for (let i = 1; i < size.length; i++) size[i] += size[i - 1]; const pos = size.slice(), out = new ArrayBuffer(n * 16), s16 = new Int16Array(out), u16 = new Uint16Array(out), f32 = new Float32Array(out), u8 = new Uint8Array(out);
-    for (let i = 0; i < n; i++) { const o = i * 6, q = pos[id[i]]++; for (let a = 0; a < 3; a++) s16[q * 8 + a] = Math.round(f[o + a] / 1.4 * 32767); s16[q * 8 + 3] = Math.round(Math.min(7.9, f[o + 5]) / 8 * 32767); f32[q * 4 + 2] = f[o + 4]; u8[q * 16 + 12] = Math.round(sat(f[o + 3]) * 255); }
+    for (let i = 0; i < n; i++) { const o = i * 7, q = pos[id[i]]++; for (let a = 0; a < 3; a++) s16[q * 8 + a] = Math.round(f[o + a] / 1.4 * 32767); s16[q * 8 + 3] = Math.round(Math.min(7.9, f[o + 5]) / 8 * 32767); f32[q * 4 + 2] = f[o + 4]; u8[q * 16 + 12] = Math.round(sat(f[o + 3]) * 255); u8[q * 16 + 13] = f[o + 6]; }
     return { data: out, n, M, from: size }; } }; };
   const D = buf(1000000), T = 6.2831853;
 
@@ -22,15 +22,15 @@ function makeStars(G, map) {
   for (let n = 0; n < 240; n++) { // рассеянные скопления
     const a = pick(rnd()), r = a.from * 1.1 + (a.to - a.from * 1.1) * rnd(), t = ang(a, r) + gauss() * .66 * a.width / (r + .1), x = r * Math.cos(t), z = r * Math.sin(t); if (map(x, z) < .25) continue;
     const R0 = .004 + .012 * rnd() ** 2, k = 14 + 70 * rnd() * rnd(), c = .35 + .65 * rnd();
-    for (let i = 0; i < k; i++) { const q = R0 * (.25 + Math.abs(gauss())), m = Math.min(40, Math.pow(rnd() + 1e-4, -.7)); D.put(x + gauss() * q, gauss() * .006, z + gauss() * q, c, .055 * m, 1.05 + .07 * Math.sqrt(m)); }
+    for (let i = 0; i < k; i++) { const q = R0 * (.25 + Math.abs(gauss())), m = Math.min(40, Math.pow(rnd() + 1e-4, -.7)); D.put(x + gauss() * q, gauss() * .006, z + gauss() * q, c, .055 * m, 1.05 + .07 * Math.sqrt(m), 1); }
   }
   for (let n = 0; n < 60; n++) { // молодые звёзды вдоль гребня рукава
     const a = pick(rnd() * rnd()), r = a.from * 1.4 + (a.to * .95 - a.from * 1.4) * Math.sqrt(rnd()), t = ang(a, r) + gauss() * .25 * a.width / (r + .1), x = r * Math.cos(t), z = r * Math.sin(t), q = t + 1.5708 - a.pitch * rad, ca = Math.cos(q), sa = Math.sin(q), R0 = .012 + .022 * rnd(), k = 50 + 150 * rnd(), c = .7 + .3 * rnd();
-    for (let i = 0; i < k; i++) { const g = gauss(), u = R0 * 1.44 * g * Math.abs(g), w = R0 * .6 * gauss(), m = Math.min(45, Math.pow(rnd() + 1e-4, -.62)); D.put(x + u * ca - w * sa, gauss() * .008, z + u * sa + w * ca, c, .05 * m * a.power, 1 + .06 * Math.sqrt(m)); }
+    for (let i = 0; i < k; i++) { const g = gauss(), u = R0 * 1.44 * g * Math.abs(g), w = R0 * .6 * gauss(), m = Math.min(45, Math.pow(rnd() + 1e-4, -.62)); D.put(x + u * ca - w * sa, gauss() * .008, z + u * sa + w * ca, c, .05 * m * a.power, 1 + .06 * Math.sqrt(m), 1); }
   }
   for (let n = 0; n < 34; n++) { // шаровые скопления над диском
     const r = .25 + .95 * rnd(), t = T * rnd(), y = gauss() * .16, k = 90 + 160 * rnd(), R0 = .0022 + .0035 * rnd();
-    for (let i = 0; i < k; i++) { const q = R0 * Math.pow(rnd(), .9) * 1.6; D.put(r * Math.cos(t) + gauss() * q, y + gauss() * q, r * Math.sin(t) + gauss() * q, 0, .028 * Math.pow(rnd() + 1e-3, -.4), 1); }
+    for (let i = 0; i < k; i++) { const q = R0 * Math.pow(rnd(), .9) * 1.6; D.put(r * Math.cos(t) + gauss() * q, y + gauss() * q, r * Math.sin(t) + gauss() * q, 0, .028 * Math.pow(rnd() + 1e-3, -.4), 1, 1); }
   }
   for (let n = 0; n < 420; n++) { // отдельные яркие
     const r = .15 + .95 * Math.sqrt(rnd()), t = T * rnd(), x = r * Math.cos(t), z = r * Math.sin(t); if (rnd() > .06 + map(x, z)) continue;

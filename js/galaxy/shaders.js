@@ -126,9 +126,11 @@ void main(){vec2 n0=uv*2.-1.;vec3 d=uZ+uX*n0.x*uTan.x+uY*n0.y*uTan.y;d.y=min(d.y
 // звёзды: настоящие точки в объёме, пыль перед ними их гасит
 S.starV = HEAD + `
 precision highp usampler2D;uniform usampler2D uStars;
-uniform vec3 uEye,uX,uY,uZ,cDust,cYoung,cOld;uniform vec2 uTan,uSize;uniform float uFar,uQ,uGain,uD0;uniform sampler2D uVol;flat out vec3 col;out vec2 q;
+uniform vec3 uEye,uX,uY,uZ,cDust,cYoung,cOld;uniform vec2 uTan,uSize;uniform float uFar,uQ,uGain,uD0,uFlow,uPath;uniform sampler2D uVol;flat out vec3 col;out vec2 q;
 void main(){int id=gl_VertexID/3,n=gl_VertexID-id*3;uvec4 e=texelFetch(uStars,ivec2(id&1023,id>>10),0);gl_Position=vec4(9);
  vec4 a=vec4(unpackSnorm2x16(e.x),unpackSnorm2x16(e.y));vec3 p=a.xyz*1.4,c=mix(cOld,cYoung,float(e.w&255u)/255.);vec2 b=vec2(uintBitsToFloat(e.z),a.w*8.);
+ // звезда проплывает короткую дугу по орбите: в начале дуги медленно разгорается, в конце гаснет и начинает заново. Рукава поэтому не размываются
+ if(uPath>0.&&(e.w>>8&1u)==0u){float t=fract(uFlow+float(uint(id)*2654435769u>>8)/16777216.),k=-(t-.5)*uPath/(length(p.xz)+.05),s=sin(k),n=cos(k);p.xz=vec2(p.x*n-p.z*s,p.x*s+p.z*n);b.x*=ss(0.,.25,t)*(1.-ss(.75,1.,t))/.75;}
  vec3 w=uFar>0.?p*40.:p-uEye;float z=dot(w,uZ);if(z<.01)return;vec2 h=vec2(dot(w,uX)/uTan.x,dot(w,uY)/uTan.y)/z;if(abs(h.x)>1.02||abs(h.y)>1.02)return;
  float f=uFar>0.?1.:sat(.5-p.y/.05),zf=uFar>0.?1.:clamp(pow(uD0/z,1.35),.4,26.);vec3 T=mix(vec3(1),exp(-textureLod(uVol,h*.5+.5,0.).a*cDust),f);
  float R=b.y*max(uQ,.8)*.6*pow(max(zf,1.),.22);col=c*T*b.x*zf*mix(uQ*uQ,max(uQ,.45*uQ+.3),sat((b.y-1.06)*6.)*.8)*uGain/(3.14159*R*R);

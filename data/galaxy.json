@@ -3,6 +3,7 @@
   "about": "Космос галактики, слой 1. Диск лежит в плоскости y=0, видимый радиус 1. Рукав: угол = phase + ln(r/0.16)/tan(pitch), градусы; x = r·cos, z = r·sin.",
   "seed": 11,
   "camera": { "tilt": 50, "roll": -14, "dist": 2.7, "fov": 35, "at": [0, 0.01], "near": 0.3, "tiltNear": 34 },
+  "life": { "mode": "stars", "speed": 1.6, "path": 0.07, "pace": 0.0025 },
   "dive": { "at": [0.627, -0.497], "dist": 0.035 },
   "arms": [
     { "phase": 20, "pitch": 17, "width": 0.125, "power": 1, "from": 0.075, "to": 1.2 },
