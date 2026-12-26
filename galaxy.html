@@ -44,12 +44,12 @@ body.flat{background:#07070d url(photos/galaxy.jpg) center/cover}body.flat #view
 <script src="js/galaxy/stars.js?v=f7729967"></script>
 <script src="js/galaxy/galaxy.js?v=6a6d2ec6"></script>
 <script src="js/galaxy/controls.js?v=377b28f8"></script>
-<script src="js/galaxy/travel.js?v=0f8da7ef"></script>
+<script src="js/galaxy/travel.js?v=59e3fca1"></script>
 <script>
 {
   const $ = id => document.getElementById(id), view = $('view'), hint = $('hint'), touch = matchMedia('(pointer: coarse)').matches;
   const flat = e => { console.error(e); document.documentElement.classList.remove('way'); document.body.classList.add('flat'); hint.className = ''; hint.textContent = 'Браузер не дал доступ к видеокарте, поэтому здесь неподвижная картинка.'; };
-  fetch('data/galaxy.json').then(r => r.json()).then(d => Galaxy.init(view, d)).then(() => {
+  fetch('data/galaxy.json', { cache: 'no-cache' }).then(r => r.json()).then(d => Galaxy.init(view, d)).then(() => {
     hint.textContent = touch ? 'Двигайте одним пальцем, двумя приближайте и поворачивайте' : 'Колесо приближает, левая кнопка двигает, правая поворачивает';
     let gone = 0; const c = controls(view, () => { if (!gone) gone = setTimeout(() => hint.className = 'off', 1600); });
     // клавиша P: сколько кадров выходит и сколько времени тратит видеокарта

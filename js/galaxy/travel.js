@@ -4,8 +4,8 @@ const Travel = {
   busy: false,
   start() {
     this.veil = document.getElementById('veil'); this.sun = document.getElementById('sun'); const { dive } = Galaxy.data, home = Galaxy.home();
-    document.getElementById('levels').addEventListener('click', e => { const k = e.target.dataset.level; if (!k || e.ctrlKey || e.metaKey || e.shiftKey || LEVELS.calm()) return; e.preventDefault(); this.leave(k); });
-    if (LEVELS.from) { const at = Galaxy.data.camera.at; this.fly({ x: dive.at[0], z: dive.at[1], dist: dive.dist, turn: .7 }, { x: at[0], z: at[1], dist: home, turn: 0 }, 2700, LEVELS.slow, t => 1 - t / .3); }
+    document.getElementById('levels').addEventListener('click', e => { const k = e.target.dataset.level; if (!k || !dive || e.ctrlKey || e.metaKey || e.shiftKey || LEVELS.calm()) return; e.preventDefault(); this.leave(k); });
+    if (!dive) document.documentElement.classList.remove('way'); else if (LEVELS.from) { const at = Galaxy.data.camera.at; this.fly({ x: dive.at[0], z: dive.at[1], dist: dive.dist, turn: .7 }, { x: at[0], z: at[1], dist: home, turn: 0 }, 2700, LEVELS.slow, t => 1 - t / .3); }
     // вернулись кнопкой «назад»: снова общий вид
     addEventListener('pageshow', e => { if (!e.persisted) return; this.busy = false; const at = Galaxy.data.camera.at; Object.assign(Galaxy.cam, { x: at[0], z: at[1], dist: Galaxy.home(), turn: 0, lean: 0 }); this.dim(0); this.sun.style.opacity = 0; Galaxy.wake(); });
   },
