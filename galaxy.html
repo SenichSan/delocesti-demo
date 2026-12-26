@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>Галактика · Delocesti</title>
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="css/fonts.css">
-<script src="js/levels.js"></script>
+<link rel="stylesheet" href="css/fonts.css?v=19dccf40">
+<script src="js/levels.js?v=134f4b03"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 /* Нижний слой галактики: один космос. Системы, пути и владения лягут сверху отдельным слоем. Числа и цвета в data/galaxy.json */
@@ -40,11 +40,11 @@ body.flat{background:#07070d url(photos/galaxy.jpg) center/cover}body.flat #view
 <button id="home" title="Вся галактика (0)" aria-label="Показать всю галактику"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M12 5.5c5 0 7.5 3 7.5 6.5M12 18.5c-5 0-7.5-3-7.5-6.5M5.5 7.5C7 5.500 9.500 3.500 13 3.500M18.500 16.500c-1.500 2-4 4-7.500 4"/></svg></button>
 <button id="full" title="На весь экран" aria-label="На весь экран" hidden><svg viewBox="0 0 24 24"><path d="M9 5H5v4M15 5h4v4M9 19H5v-4M15 19h4v-4"/></svg></button>
 </nav>
-<script src="js/galaxy/shaders.js"></script>
-<script src="js/galaxy/stars.js"></script>
-<script src="js/galaxy/galaxy.js"></script>
-<script src="js/galaxy/controls.js"></script>
-<script src="js/galaxy/travel.js"></script>
+<script src="js/galaxy/shaders.js?v=ca8190e8"></script>
+<script src="js/galaxy/stars.js?v=f7729967"></script>
+<script src="js/galaxy/galaxy.js?v=6a6d2ec6"></script>
+<script src="js/galaxy/controls.js?v=377b28f8"></script>
+<script src="js/galaxy/travel.js?v=0f8da7ef"></script>
 <script>
 {
   const $ = id => document.getElementById(id), view = $('view'), hint = $('hint'), touch = matchMedia('(pointer: coarse)').matches;

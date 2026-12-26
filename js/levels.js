@@ -23,9 +23,9 @@ const LEVELS = {
   },
   // тяжёлые файлы соседней карты берём заранее, чтобы темнота между картами была короткой
   heavy: {
-    galaxy: ['data/galaxy.json', 'js/galaxy/shaders.js', 'js/galaxy/stars.js', 'js/galaxy/galaxy.js'],
+    galaxy: ['data/galaxy.json'],
     planet: ['map/planet/surf.webp', 'map/planet/net.webp', 'map/planet/info.jpg', 'map/planet/prov.png'],
-    city: ['map/city-day.webp', 'map/new-city.json', 'map/new-ground.webp', 'map/new-parks.webp', 'map/city-layers.png', 'map/city.json', 'map/world.json', 'map/terrain-height.png', 'map/terrain-color.webp', 'map/ground-cover.webp', 'map/ground-light.webp', 'map/city-ground.webp', 'js/kit.js', 'js/city.js', 'js/engine.js']
+    city: ['map/city-day.webp', 'map/new-city.json', 'map/new-ground.webp', 'map/new-parks.webp', 'map/city-layers.png', 'map/city.json', 'map/world.json', 'map/terrain-height.png', 'map/terrain-color.webp', 'map/ground-cover.webp', 'map/ground-light.webp', 'map/city-ground.webp']
   },
   warm() { if (this.off() || innerWidth <= 760 || navigator.connection?.saveData) return; for (const k of this.here === 'planet' ? ['galaxy', 'city'] : ['planet']) for (const u of this.heavy[k]) document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href: u })); }
 };
