@@ -2,8 +2,11 @@
 const wait = s => new Promise(r => setTimeout(r, s * 1000));
 let going = 0;
 async function descend() {
-  if (going || Planet.editing) return; going = 1; Planet.pick(null); Planet.to(PLACES.ulr.p, Planet.maxR()); await wait(still ? 0 : 1.1);
-  for (let i = 1, k = still ? 1 : 9; i <= k; i++) { Planet.pulse = 1; Planet.dark = i / k; Planet.moved = true; await wait(.026); } location.href = 'city.html';
+  if (going || Planet.editing) return; Planet.pick(null); Planet.to(PLACES.ulr.p, Planet.maxR()); going = 1; await wait(still ? 0 : 1.1); going = 0; leave('city');
+}
+async function leave(level) {
+  if (going || Planet.editing) return; going = 1; Planet.pick(null);
+  for (let i = 1, k = still ? 1 : 9; i <= k; i++) { Planet.pulse = 1; Planet.dark = i / k; Planet.moved = true; await wait(.026); } LEVELS.go(level);
 }
 // вернулись кнопкой «назад»: экран снова светлый
 addEventListener('pageshow', e => { if (e.persisted && !Planet.editing) Tone.open(); going = 0; Planet.dark = 0; Planet.moved = true; });

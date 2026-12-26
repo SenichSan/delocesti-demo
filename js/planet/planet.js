@@ -96,6 +96,7 @@ const Planet = Object.assign(Object.create(Base), {
   hud(t) {
     const g = this.x, m = this.m, { VW, VH, cam } = this, big = !this.small(); if (!this.frame) this.frame = MARKS.frame(this.cv.width, this.cv.height, this.S, { VW, VH, big, cross: [.115, .86] }); g.drawImage(this.frame, 0, 0, VW, VH); if (big && this.aim > 0) { g.save(); g.fillStyle = FRAME.cross; g.globalAlpha = .24 * swing(this.aim); for (const [cx, cy] of [[.17, .115], [.17, .488], [.17, .86], [.335, .488], [.5, .488], [.665, .488], [.83, .115], [.83, .488], [.83, .86]]) { g.fillRect(cx * VW - 7, cy * VH - 1, 14, 2); g.fillRect(cx * VW - 1, cy * VH - 7, 2, 14); } g.restore(); }
     g.save(); g.translate(VW / 2, big ? 46 : 38); g.scale(.36, .36); g.globalAlpha = .4; g.fillStyle = SIDE.tech.core; g.strokeStyle = 'rgba(20,110,76,.4)'; g.lineWidth = 10; g.stroke(EMBLEM.own); g.fill(EMBLEM.own); g.restore();
+    if (!this.editing && !LEVELS.off() && (big || !this.sel)) this.levels(big);
     if (big) {
       const w = (this.mouse && !this.tipOn && this.U(...this.mouse)) || [cam.lon, cam.lat]; [['ДОЛГОТА', w[0], 66], ['ШИРОТА', w[1], 104]].forEach(([n, v, y]) => { m.text(n, 66, y, 12.5, { c: TXT.ink, a: .42 }); m.text(v.toFixed(3).replace('.', ',').replace('-', '−'), 66, y + 17, 17, { c: TXT.ink, a: .72 }); });
       // развёртка всей планеты точками: красное у Карста, рамка там, куда смотрим. Щелчок поворачивает шар
@@ -103,6 +104,11 @@ const Planet = Object.assign(Object.create(Base), {
       const f = Math.round(World.share() * 100); m.text(`КАРСТ ${f} %`, x0, y0 + 17 * c + 15, 13.5, { c: TXT.ink, a: .55, sp: .4 });
     }
     if (Tone.on && !this.editing) Tone.paint(); this.deck(t);
+  },
+  // галактика, планета, город: на всех трёх картах в одном месте
+  levels(big) {
+    const g = this.x, m = this.m, size = big ? 17 : 22, gap = big ? 32 : 30, L = LEVELS.list.map(([k, t]) => [k, t.toUpperCase(), m.width(t.toUpperCase(), size, 500, .9)]), y = big ? 98 : 96; let x = this.VW / 2 - (L.reduce((a, q) => a + q[2], 0) + gap * 2) / 2;
+    for (const [k, t, w] of L) { const on = k === 'planet', hot = !on && this.btn(x - gap / 2, y - size - 12, x + w + gap / 2, y + 18, () => k === 'city' ? descend() : leave(k), ''); this.line(t, x, y, size, on || hot ? '#fff' : TXT.ink, on || hot ? 1 : .8, .9); if (on) { g.fillStyle = '#fff'; g.fillRect(x, y + 7, w - 1, 2); } x += w + gap; }
   },
   stirred() { return World.s.units.some(u => !u.o || u.wait || arc(u.o, u.p) > .05) || World.s.fleets.some(f => arc(f.o, f.p) > .05); },
   render(dt) {

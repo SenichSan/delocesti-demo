@@ -28,9 +28,11 @@ progress{width:min(320px,70vw);height:3px;appearance:none;border:0;background:#1
 <canvas id="view" tabindex="0" aria-label="Штабная карта. Стрелки двигают карту, плюс и минус меняют масштаб, пробел завершает ход, F раскрывает на весь экран"></canvas>
 <input id="name" maxlength="24" aria-label="Имя части" autocomplete="off" spellcheck="false" hidden>
 <p id="say" class="sr" role="status"></p>
+<nav id="levels" class="sr" data-here="planet" aria-label="Уровни карты"></nav>
 <nav id="walk" class="sr" aria-label="Войска и места"></nav>
 <div id="load"><span id="loadText">Принимаем снимки местности</span><progress id="bar" max="1" value="0" aria-label="Загрузка"></progress></div>
 </main>
+<script src="js/levels.js"></script>
 <script src="js/marks.js"></script>
 <script src="js/tone.js"></script>
 <script src="js/planet/load.js"></script>
