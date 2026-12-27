@@ -23,7 +23,7 @@ const LEVELS = {
   },
   // тяжёлые файлы соседней карты берём заранее, чтобы темнота между картами была короткой
   heavy: {
-    galaxy: ['data/galaxy.json'],
+    galaxy: ['data/galaxy.json', 'data/systems.json'],
     planet: ['map/planet/surf.webp', 'map/planet/net.webp', 'map/planet/info.jpg', 'map/planet/prov.png'],
     city: ['map/city-day.webp', 'map/new-city.json', 'map/new-ground.webp', 'map/new-parks.webp', 'map/city-layers.png', 'map/city.json', 'map/world.json', 'map/terrain-height.png', 'map/terrain-color.webp', 'map/ground-cover.webp', 'map/ground-light.webp', 'map/city-ground.webp']
   },

@@ -14,7 +14,7 @@ function controls(view, done) {
   Galaxy.step = ms => {
     let busy = false; const s = calm ? 1 : 1 - Math.exp(-ms / 110);
     if (keys.size) { const v = cam.dist * ms * .00055, c = Math.cos(cam.turn), n = Math.sin(cam.turn), dx = keys.has('ArrowRight') - keys.has('ArrowLeft'), dy = keys.has('ArrowDown') - keys.has('ArrowUp'); cam.x += (dx * c + dy * n) * v; cam.z += (dy * c - dx * n) * v; hold(); busy = true; }
-    if (fly) { const k = calm ? 1 : 1 - Math.exp(-ms / 170); for (const q of ['x', 'z']) cam[q] += (fly[q] - cam[q]) * k; cam.dist *= Math.pow(fly.dist / cam.dist, k); cam.turn *= 1 - k; cam.lean *= 1 - k; goal = cam.dist; busy = true; if (Math.abs(cam.dist / fly.dist - 1) + Math.hypot(cam.x - fly.x, cam.z - fly.z) + Math.abs(cam.turn) + Math.abs(cam.lean) * .02 < .0012) { Object.assign(cam, fly, { turn: 0, lean: 0 }); goal = cam.dist; fly = null; } }
+    if (fly) { const k = calm ? 1 : 1 - Math.exp(-ms / 170); for (const q of ['x', 'z']) cam[q] += (fly[q] - cam[q]) * k; cam.dist *= Math.pow(fly.dist / cam.dist, k); cam.turn += ((fly.turn || 0) - cam.turn) * k; cam.lean += ((fly.lean || 0) - cam.lean) * k; goal = cam.dist; busy = true; if (Math.abs(cam.dist / fly.dist - 1) + Math.hypot(cam.x - fly.x, cam.z - fly.z) + Math.abs(cam.turn - (fly.turn || 0)) + Math.abs(cam.lean - (fly.lean || 0)) * .02 < .0012) { Object.assign(cam, { turn: 0, lean: 0 }, fly); goal = cam.dist; fly = null; } }
     else if (Math.abs(goal / cam.dist - 1) > .0008) { const w = Galaxy.hit(...at); cam.dist *= Math.pow(goal / cam.dist, s); keep(w, at); busy = true; }
     if (!hands.size && Math.hypot(...vel) > cam.dist * 1e-5) { cam.x += vel[0] * ms; cam.z += vel[1] * ms; const f = Math.exp(-ms / 140); vel = vel.map(v => v * f); hold(); busy = true; }
     return busy;
@@ -37,5 +37,7 @@ function controls(view, done) {
   view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
   addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.key.startsWith('Arrow')) { e.preventDefault(); if (e.shiftKey) { if (e.key === 'ArrowLeft') cam.turn += .06; if (e.key === 'ArrowRight') cam.turn -= .06; if (e.key === 'ArrowUp') cam.lean = Math.min(34, cam.lean + 2); if (e.key === 'ArrowDown') cam.lean = Math.max(-34, cam.lean - 2); } else keys.add(e.key); fly = null; used(); Galaxy.wake(); } else if ('+='.includes(e.key)) zoom(.75, [.5, .5]); else if ('-_'.includes(e.key)) zoom(1.33, [.5, .5]); else if (e.key === '0' || e.key === 'Home') back(); });
   addEventListener('keyup', e => keys.delete(e.key)); addEventListener('blur', () => keys.clear());
-  return { back, zoom: k => zoom(k, [.5, .5]) };
+  // плавно показать место; dist не задан, значит с того же расстояния
+  const go = (w, dist = cam.dist) => { fly = { x: w[0], z: w[1], dist: clip(Math.min(dist, cam.dist)), turn: cam.turn, lean: cam.lean }; vel = [0, 0]; used(); Galaxy.wake(); };
+  return { go, back, zoom: k => zoom(k, [.5, .5]) };
 }

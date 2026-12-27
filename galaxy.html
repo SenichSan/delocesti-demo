@@ -5,13 +5,16 @@
 <title>Галактика · Delocesti</title>
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="css/fonts.css?v=19dccf40">
-<script src="js/levels.js?v=0b3a1883"></script>
+<script src="js/levels.js?v=d5090319"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-/* Нижний слой галактики: один космос. Системы, пути и владения лягут сверху отдельным слоем. Числа и цвета в data/galaxy.json */
+/* Галактика: космос и второй слой поверх. Системы и пути рисует js/galaxy/web.js из data/systems.json, на своём холсте. Числа космоса в data/galaxy.json */
 html,body{margin:0;height:100%;background:#07070d;overflow:hidden;color:#a3b5b8;font:500 15px/1.4 'Fira Sans Condensed','Arial Narrow',sans-serif}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none;outline:none;user-select:none;-webkit-user-select:none}
 #view:active{cursor:grabbing}
+#web{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+html.way #web{opacity:0}
+.sr,nav.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 p{position:fixed;left:22px;bottom:18px;margin:0;pointer-events:none;transition:opacity .9s;text-shadow:0 0 6px #03070c;max-width:calc(100% - 150px)}
 p.off{opacity:0}
 #hint{bottom:54px}
@@ -33,14 +36,16 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.4;filter
 html.way #veil{opacity:1}
 #sun{inset:0 auto auto 0;width:200px;height:200px;margin:-100px;background:radial-gradient(closest-side,#fff 0 7%,#ffe6c4 12%,rgba(255,196,140,.42) 24%,rgba(196,160,255,.14) 52%,transparent);mix-blend-mode:screen}
 html.way #hint{animation:late .4s 1.6s both}@keyframes late{from{opacity:0}}
-body.flat{background:#07070d url(photos/galaxy.jpg) center/cover}body.flat #view,body.flat nav:not(#levels){display:none}
+body.flat{background:#07070d url(photos/galaxy.jpg) center/cover}body.flat #view,body.flat #web,body.flat nav:not(#levels){display:none}
 @media(prefers-reduced-motion:reduce){p{transition:none}}
 </style>
 </head>
 <body>
-<canvas id="view" tabindex="0" aria-label="Карта галактики. Стрелки двигают, плюс и минус меняют масштаб, стрелки с Shift поворачивают, ноль возвращает общий вид."></canvas>
+<canvas id="view" tabindex="0" aria-label="Карта галактики с системами и путями. Стрелки двигают, плюс и минус меняют масштаб, стрелки с Shift поворачивают, ноль возвращает общий вид."></canvas>
+<canvas id="web" aria-hidden="true"></canvas>
 <div id="veil"></div><div id="sun"></div>
 <nav id="levels" data-here="galaxy" aria-label="Уровни карты"></nav>
+<nav id="walk" class="sr" aria-label="Звёздные системы"></nav><p id="say" class="sr" role="status"></p>
 <p id="hint" role="status">Собираю галактику…</p>
 <p id="stat" hidden></p>
 <nav id="life" aria-label="Движение галактики"><button data-m="off">Стоит</button><button data-m="stars">Плывут звёзды</button><button data-m="spin">Вращается вся</button><label>Скорость <input id="speed" type="range" min="0.2" max="4" step="0.1" value="1"></label></nav>
@@ -50,9 +55,10 @@ body.flat{background:#07070d url(photos/galaxy.jpg) center/cover}body.flat #view
 </nav>
 <script src="js/galaxy/shaders.js?v=52a261e7"></script>
 <script src="js/galaxy/stars.js?v=ba7656d4"></script>
-<script src="js/galaxy/galaxy.js?v=b2b5725d"></script>
-<script src="js/galaxy/controls.js?v=377b28f8"></script>
-<script src="js/galaxy/travel.js?v=175374b4"></script>
+<script src="js/galaxy/galaxy.js?v=99cf4425"></script>
+<script src="js/galaxy/controls.js?v=90c75bff"></script>
+<script src="js/galaxy/web.js?v=fc0401b5"></script>
+<script src="js/galaxy/travel.js?v=14f0a604"></script>
 <script>
 {
   const $ = id => document.getElementById(id), view = $('view'), hint = $('hint'), touch = matchMedia('(pointer: coarse)').matches;
@@ -60,16 +66,21 @@ body.flat{background:#07070d url(photos/galaxy.jpg) center/cover}body.flat #view
   const life = () => {
     const L = Galaxy.life, KEEP = 'delocesti-galaxy-life', all = [...document.querySelectorAll('#life button')]; let was = {}; try { was = JSON.parse(localStorage.getItem(KEEP)) || {}; } catch (e) { /* нечего вспоминать */ }
     const show = () => { for (const b of all) b.setAttribute('aria-pressed', b.dataset.m === L.mode); $('speed').value = L.speed; Galaxy.wake(); }, put = () => { show(); try { localStorage.setItem(KEEP, JSON.stringify({ mode: L.mode, speed: L.speed })); } catch (e) { /* просто не запомнится */ } };
-    if (['off', 'stars', 'spin'].includes(was.mode)) L.mode = was.mode; else if (matchMedia('(prefers-reduced-motion: reduce)').matches) L.mode = 'off'; if (was.speed > 0) L.speed = Math.min(4, +was.speed); show();
-    for (const b of all) b.onclick = () => { L.mode = b.dataset.m; put(); }; $('speed').oninput = e => { L.speed = +e.target.value; put(); };
+    if (['off', 'stars', 'spin'].includes(was.mode)) { L.mode = was.mode; L.chosen = true; } else if (matchMedia('(prefers-reduced-motion: reduce)').matches) L.mode = 'off'; if (was.speed > 0) L.speed = Math.min(4, +was.speed); show(); Galaxy.tired = tired(show);
+    for (const b of all) b.onclick = () => { L.mode = b.dataset.m; L.chosen = true; put(); }; $('speed').oninput = e => { L.speed = +e.target.value; put(); };
   };
+  // устройство не тянет движение: галактика остановилась сама
+  const tired = show => () => { show(); hint.textContent = 'Движение остановлено, чтобы не нагружать устройство. Включить можно ниже.'; hint.className = ''; setTimeout(() => hint.className = 'off', 7000); };
   const flat = e => { console.error(e); document.documentElement.classList.remove('way'); document.body.classList.add('flat'); hint.className = ''; hint.textContent = 'Браузер не дал доступ к видеокарте, поэтому здесь неподвижная картинка.'; };
-  fetch('data/galaxy.json', { cache: 'no-cache' }).then(r => r.json()).then(d => Galaxy.init(view, d)).then(() => {
+  const read = u => fetch(u, { cache: 'no-cache' }).then(r => r.json());
+  Promise.all([read('data/galaxy.json'), read('data/systems.json')]).then(async ([d, web]) => { await Galaxy.init(view, d); return web; }).then(web => {
     hint.textContent = touch ? 'Двигайте одним пальцем, двумя приближайте и поворачивайте' : 'Колесо приближает, левая кнопка двигает, правая поворачивает';
     let gone = 0; const c = controls(view, () => { if (!gone) gone = setTimeout(() => hint.className = 'off', 1600); });
     // клавиша P: сколько кадров выходит и сколько времени тратит видеокарта
-    let last = 0; Galaxy.watch = s => { const t = performance.now(); if ($('stat').hidden || t - last < 250) return; last = t; const i = Galaxy.info; $('stat').textContent = `${s.calm ? 'Движется только галактика: 30 кадров в секунду' : Math.round(1000 / s.gap) + ' кадров в секунду'}, худший кадр ${Math.round(s.worst)} мс, видеокарта ${s.ms ? s.ms.toFixed(1) + ' мс' : 'не сообщает'}, экран ${i.W}×${i.H}, клетка ${i.k}, проб ${i.steps}, звёзд ${i.stars}. ${Galaxy.card()}`; };
+    let last = 0; Galaxy.watch = s => { const t = performance.now(); if ($('stat').hidden || t - last < 250) return; last = t; const i = Galaxy.info; $('stat').textContent = `${s.calm ? 'Движется только галактика: ' + Math.round(i.fps) + ' кадров в секунду, кадр ' + (s.cost || 0).toFixed(0) + ' мс' : Math.round(1000 / s.gap) + ' кадров в секунду'}, худший кадр ${Math.round(s.worst)} мс, видеокарта ${s.ms ? s.ms.toFixed(1) + ' мс' : 'не сообщает'}, экран ${i.W}×${i.H}, клетка ${i.k}, проб ${i.steps}, чёткость ${Math.round(i.q * 100)}%, звёзд ${i.stars}. ${Galaxy.card()}`; };
     addEventListener('keydown', e => { if (e.code === 'KeyP' && !e.ctrlKey && !e.metaKey) { $('stat').hidden = !$('stat').hidden; Galaxy.wake(); } });
+    // второй слой рисуется следом за каждым кадром космоса
+    const note = Galaxy.watch; Galaxy.watch = q => { note(q); if (Web.draw()) Web.run(); }; Web.init($('web'), web); Web.touch(view, t => { $('say').textContent = t; }); Web.list($('walk'), c.go);
     $('home').onclick = c.back; life(); Travel.start(); document.body.dataset.ready = 1;
   }).catch(flat);
   view.addEventListener('webglcontextlost', e => { e.preventDefault(); hint.className = ''; hint.textContent = 'Видеокарта прервала работу. Обновите страницу.'; });

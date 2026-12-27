@@ -5,8 +5,8 @@ const Galaxy = (() => {
   let gl, view, G, P = {}, tex = {}, T = {}, star, W = 0, H = 0, n = 0, frame = 0, past = null, last = null, start = 0, tick = 0;
   let k = 4, steps = 44, cells = [], age = 0, turn = 0, clock = null, asks = [], spent = 0, gaps = 0, seen = 0, fmt, stat = { ms: 0, gap: 16.7, worst: 0 };
   // движение: 'off' стоит, 'stars' звёзды плывут по орбитам, 'spin' вращается весь диск
-  const life = { mode: 'off', speed: 1, path: .07, pace: .0025, time: 0, angle: 0 };
-  let lastW = null, drawn = 0;
+  const life = { mode: 'off', speed: 1, path: .07, pace: .0025, time: 0, angle: 0, load: .35, fps: [8, 12, 30], chosen: false };
+  let lastW = null, q = 1, cost = 0, tries = 0, heavy = 0, costOf = '';
   const cam = { x: 0, z: 0, dist: 2.7, turn: 0, lean: 0 }, enough = () => Math.max(8, Math.round(320 / (k * k)));
 
   const prog = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); p.sh = [...(p.sh || []), h]; } gl.linkProgram(p); return p; };
@@ -31,6 +31,8 @@ const Galaxy = (() => {
   const inDisk = p => { if (!life.angle) return p; const s = Math.sin(life.angle), c = Math.cos(life.angle), f = v => [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c]; return { ...p, uEye: f(p.uEye), uX: f(p.uX), uY: f(p.uY), uZ: f(p.uZ) }; };
   // точка диска под точкой экрана; координаты в долях экрана, 0…1
   const hit = (u, v, p = pose()) => { const d = add(add(p.uZ, p.uX, (u * 2 - 1) * p.uTan[0]), p.uY, (1 - v * 2) * p.uTan[1]); if (d[1] > -.02) return null; const t = -p.uEye[1] / d[1]; return [p.uEye[0] + d[0] * t, p.uEye[2] + d[2] * t]; };
+  // обратное к project: точка диска под точкой экрана, с учётом вращения
+  const where = (u, v) => hit(u, v, inDisk(pose()));
   const project = (x, z, y = 0) => { const p = inDisk(pose()), w = [x - p.uEye[0], y - p.uEye[1], z - p.uEye[2]], d = dot(w, p.uZ); return d < .01 ? null : [(dot(w, p.uX) / p.uTan[0] / d + 1) / 2, (1 - dot(w, p.uY) / p.uTan[1] / d) / 2, d]; };
 
   // --- подготовка: шум, карта диска, звёзды
@@ -63,7 +65,7 @@ const Galaxy = (() => {
     new ResizeObserver(size).observe(view); wake();
   }
   function size() {
-    const r = Math.min(devicePixelRatio || 1, 2), cap = Math.min(1, Math.sqrt(3.8e6 / (view.clientWidth * view.clientHeight * r * r || 1))), w = Math.max(2, Math.round(view.clientWidth * r * cap)), h = Math.max(2, Math.round(view.clientHeight * r * cap)); if (w === W && h === H) return;
+    const r = Math.min(devicePixelRatio || 1, 2), cap = q * Math.min(1, Math.sqrt(3.8e6 / (view.clientWidth * view.clientHeight * r * r || 1))), w = Math.max(2, Math.round(view.clientWidth * r * cap)), h = Math.max(2, Math.round(view.clientHeight * r * cap)); if (w === W && h === H) return;
     const was = W ? home() : 0; W = view.width = w; H = view.height = h; if (was && Math.abs(cam.dist / was - 1) < .02) cam.dist = home();
     for (const q in T) drop(T[q]); T = { a: target(W, H), b: target(W, H), scene: target(W, H, fmt) };
     for (const [i, d] of [[1, 4], [2, 16], [3, 64]]) for (const s of 'xy') T['g' + i + s] = target(Math.max(1, Math.ceil(W / d)), Math.max(1, Math.ceil(H / d)), fmt);
@@ -80,19 +82,30 @@ const Galaxy = (() => {
   const wake = () => { if (!asked && gl) asked = requestAnimationFrame(loop); };
   function loop(now) {
     asked = 0; const alive = life.mode !== 'off' && life.speed > 0;
-    // когда движется только галактика, хватает 30 кадров в секунду
-    if (alive && calm && now - tick < 30) return wake();
+    if (alive && calm && now - tick < 1000 / rate() - 4) return wake();
     const gap = now - tick; tick = now; const busy = Galaxy.step ? Galaxy.step(Math.min(50, gap)) : false, quiet = calm; calm = alive && !busy && age >= Math.min(8, enough()) && now - start > 1300; stat.calm = calm;
     if (alive) { const d = Math.min(50, gap) / 1000 * life.speed * life.pace * Math.sqrt(Math.min(1.2, cam.dist / G.camera.dist)); if (life.mode === 'stars') life.time += d / life.path; else life.angle -= d; }
     if (gap < 400 && !quiet) { stat.gap = stat.gap * .92 + gap * .08; stat.worst = Math.max(stat.worst * .985, gap); gaps = gaps * .94 + gap * .06; }
-    render(); pace(quiet); if (busy || alive || age < enough() || now - start < 1300) wake(); else stat.worst = 0; if (Galaxy.watch) Galaxy.watch(stat);
+    if (calm && quiet) weigh(); else render(); pace(quiet); if (busy || alive || age < enough() || now - start < 1300) wake(); else stat.worst = 0; if (Galaxy.watch) Galaxy.watch(stat);
   }
-  // держим нагрузку на видеокарту ровной: меняется только то, за сколько кадров обновится вся картинка
+  // Пока движется только галактика, кадров ровно столько, чтобы звёзды плыли гладко, и не больше доли load времени видеокарты.
+  function rate() {
+    const [low, usual, top] = life.fps, d = cam.dist, slide = life.speed * life.pace * Math.sqrt(Math.min(1.2, d / G.camera.dist)) * Math.min(1.1, Math.hypot(cam.x, cam.z) + d * .4) * H / (2 * Math.tan(G.camera.fov * rad / 2) * d);
+    const f = Math.min(top, Math.max(usual, slide / .2)); return Math.max(low, Math.min(f, cost ? life.load * 1000 / cost : f, document.hasFocus() ? f : low));
+  }
+  // Сколько стоит кадр: первые пять подряд, пока видеокарта ещё разогнана, потом изредка. Не тянет, и движение никто не включал: останавливаем.
+  const px1 = new Uint8Array(4), wait = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px1); };
+  function weigh() {
+    if (costOf !== life.mode + W) { costOf = life.mode + W; cost = tries = heavy = 0; } if (++tries > 5 && tries % 40) return render();
+    wait(); const t = performance.now(); render(); wait(); const ms = performance.now() - t; if (tries <= 5) cost = cost ? Math.min(cost, ms) : ms; heavy = heavy ? heavy * .7 + ms * .3 : ms; stat.cost = cost;
+    if (!life.chosen && (tries === 5 && life.load * 1000 / cost < life.fps[0] || tries > 5 && heavy > 90)) { life.mode = 'off'; if (Galaxy.tired) Galaxy.tired(); }
+  }
+  // держим нагрузку на видеокарту ровной: сначала меняется то, за сколько кадров обновится вся картинка, и в самом конце чёткость
   let calm = false;
   function pace(quiet) {
     while (asks.length && gl.getQueryParameter(asks[0], gl.QUERY_RESULT_AVAILABLE)) { const q = asks.shift(), ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q); if (!gl.getParameter(clock.GPU_DISJOINT_EXT) && ms > 0 && ms < 900) { spent = spent ? spent * .9 + ms * .1 : ms; stat.ms = spent; } }
     if (quiet && !spent || ++seen < 45) return; const ms = clock && spent ? spent : 0, hard = ms ? ms > 11 : gaps > 24, easy = ms && ms < 5 && gaps < 19;
-    if (hard && k < 5) { grid(k + 1); seen = 0; } else if (hard && steps > 28) { steps -= 8; seen = 0; } else if (easy && steps < 44) { steps += 8; seen = -60; } else if (easy && k > 3) { grid(k - 1); seen = -120; } else seen = 20;
+    if (hard && k < 5) { grid(k + 1); seen = 0; } else if (hard && steps > 28) { steps -= 8; seen = 0; } else if (easy && steps < 44) { steps += 8; seen = -60; } else if (hard && q > .6 && (ms ? ms > 26 : gaps > 32)) { q = q > .9 ? .8 : .6; spent = 0; seen = 0; size(); } else if (easy && k > 3) { grid(k - 1); seen = -120; } else seen = 20;
   }
   const visible = (p, x, y, z, R) => { const w = [x - p.uEye[0], y - p.uEye[1], z - p.uEye[2]], d = dot(w, p.uZ); if (d < -R) return false; return Math.abs(dot(w, p.uX)) - p.uTan[0] * d < R * Math.hypot(1, p.uTan[0]) && Math.abs(dot(w, p.uY)) - p.uTan[1] * d < R * Math.hypot(1, p.uTan[1]); };
   function dots(s, p) {
@@ -123,5 +136,5 @@ const Galaxy = (() => {
     const f = Math.min(1, (performance.now() - start) / 1100); draw(P.final, null, { uT: T.scene, uGlow: T.glow, uExp: w.exposure, uSat: w.saturation, uFade: f * f * (3 - 2 * f) }); if (ask) { gl.endQuery(clock.TIME_ELAPSED_EXT); asks.push(ask); }
   }
   const card = () => { const e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); };
-  return { life, grid, init, cam, pose, hit, project, home, wake, render, card, step: null, watch: null, get data() { return G; }, get done() { return age >= enough(); }, get info() { return { age, k, steps, W, H, stars: star && star.disk.n }; }, settle(c = enough()) { start = -1e5; for (let i = 0; i < c * k * k; i++) render(); gl.finish(); } };
+  return { life, grid, init, cam, pose, hit, where, project, home, wake, render, card, step: null, watch: null, get data() { return G; }, get done() { return age >= enough(); }, get info() { return { age, k, steps, q, W, H, fps: rate(), stars: star && star.disk.n }; }, settle(c = enough()) { start = -1e5; for (let i = 0; i < c * k * k; i++) render(); gl.finish(); } };
 })();
